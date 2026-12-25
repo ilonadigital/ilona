@@ -86,6 +86,7 @@ main{padding:20px 20px 40px;max-width:1720px;margin-inline:auto}
 .kpi{container-type:inline-size;border-radius:10px;padding:26px 28px 30px;background:radial-gradient(90% 130% at 0 0,#a3300f 0,#a3300f00 70%),radial-gradient(80% 120% at 100% 100%,#4a5a3c 0,#4a5a3c00 72%),#2b2019}
 .kpi h1{font:600 16px/1.4 var(--body);margin:0;text-align:center}.kpi .big small{font-size:.58em;margin-right:.08em;letter-spacing:-.02em}
 .kpi .big{font:750 clamp(38px,10.5cqw,82px)/1.08 var(--display);letter-spacing:-.035em;text-align:center;color:#fff;white-space:nowrap}
+.net{text-align:center;font-size:17px;margin:6px 0 14px}.net b{font-size:21px;font-weight:750}.net span{display:block;font-size:14px;color:#ffffffd9}
 .pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 28px}.pills span{background:#ffffff1f;border-radius:7px;padding:7px 15px;font-size:15px}.pills b{font-size:21px;margin-left:8px;line-height:1}
 .grid8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px}.grid8 dt{font-size:14px;color:#ffffffd9}.grid8 dd{font-size:clamp(18px,3.5cqw,26px);font-weight:750;line-height:1.25}.grid8 small{font-size:.64em;font-weight:700}.grid8 em{display:inline-block;white-space:nowrap;font-style:normal;font-size:13px;font-weight:600;margin-left:6px;color:#ffffffd9}
 .grid8 p{font-size:13px;color:#ffffffd0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -385,6 +386,7 @@ function vRingkasan(){
   const diff=cur.t?Math.round((nxt.t-cur.t)/cur.t*100):null,most=Math.max(...Object.keys(STATUS).map(k=>by(k).length));
   const none='<p class="muted small">Muncul setelah ada fee klien aktif yang ditagih bulan ini.</p>';
   const bills=S.clients.flatMap(billsOf).sort((a,b)=>(a.d?a.d.getTime():Infinity)-(b.d?b.d.getTime():Infinity)||byName(a.c,b.c)||0);
+  const nowB=by('aktif').filter(c=>rev(c,now)),known=nowB.filter(c=>c.cost!=null),nocost=nowB.length-known.length,kfee=known.reduce((t,c)=>t+c.fee,0),net=known.reduce((t,c)=>t+c.fee-c.cost,0);
   const late=bills.filter(b=>b.left<0);
   const creds=[...S.creds].sort((a,b)=>cName(a.client).localeCompare(cName(b.client),'id')||a.label.localeCompare(b.label,'id'));
   const m=(l,v,sub)=>`<div><dt>${l}</dt><dd>${v}</dd>${sub?`<p title="${esc(sub)}">${esc(sub)}</p>`:''}</div>`;
@@ -396,6 +398,7 @@ function vRingkasan(){
   </div>
   <div class="colm mid">
     <section class="kpi"><h1>Est. revenue ${mName(now,1)}</h1><p class="big num"><small>Rp</small>${Math.round(cur.t).toLocaleString('id-ID')}</p>
+      ${shares.length?`<p class="net">${known.length?`${net<0?'Est. rugi':'Est. profit'} <b class="num">${rp(Math.abs(net))}</b>${net<0?'':` (${pct(net,kfee)}%)`}`:'Est. profit muncul setelah biaya klien diisi'}${known.length&&nocost?`<span>${nocost} klien belum dihitung karena biayanya kosong</span>`:''}</p>`:''}
       <div class="pills"><span>Klien aktif <b>${by('aktif').length}</b></span><span>Ditagih bulan ini <b>${shares.length}</b></span></div>
       <dl class="grid8">
         ${m('Retainer',big(cur.r))}${m('Project',big(cur.p))}
