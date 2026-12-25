@@ -84,10 +84,10 @@ main{padding:20px 20px 40px;max-width:1720px;margin-inline:auto}
 .scroll{overflow-x:auto}.plain{border-collapse:collapse;font-size:14px;width:100%;min-width:420px}.plain th,.plain td{padding:8px 0 8px 18px;text-align:right;border-bottom:1px solid var(--line)}.plain th:first-child{text-align:left;padding-left:0}.plain thead th{color:var(--muted);font-weight:600}
 .stat li{display:grid;grid-template-columns:62px minmax(0,1fr) 26px;gap:12px;align-items:center;font-size:14px;padding:7px 0}.stat li>span:first-child{color:var(--muted)}.stat b{display:block;height:9px;border-radius:0 4px 4px 0;background:var(--orange);min-width:2px}.stat li>span:last-child{text-align:right;font-weight:700}
 .kpi{container-type:inline-size;border-radius:10px;padding:26px 28px 30px;background:radial-gradient(90% 130% at 0 0,#a3300f 0,#a3300f00 70%),radial-gradient(80% 120% at 100% 100%,#4a5a3c 0,#4a5a3c00 72%),#2b2019}
-.kpi h1{font:600 16px/1.4 var(--body);margin:0;text-align:center}.kpi h1 span{opacity:.75}
+.kpi h1{font:600 16px/1.4 var(--body);margin:0;text-align:center}.kpi .big small{font-size:.58em;margin-right:.08em;letter-spacing:-.02em}
 .kpi .big{font:750 clamp(38px,10.5cqw,82px)/1.08 var(--display);letter-spacing:-.035em;text-align:center;color:#fff;white-space:nowrap}
 .pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 28px}.pills span{background:#ffffff1f;border-radius:7px;padding:7px 15px;font-size:15px}.pills b{font-size:21px;margin-left:8px;line-height:1}
-.grid8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px}.grid8 dt{font-size:14px;color:#ffffffd9}.grid8 dd{font-size:26px;font-weight:750;line-height:1.25;white-space:nowrap}.grid8 small{font-size:16px;font-weight:700}.grid8 em{font-style:normal;font-size:13px;font-weight:600;margin-left:6px;color:#ffffffd9}
+.grid8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px}.grid8 dt{font-size:14px;color:#ffffffd9}.grid8 dd{font-size:clamp(18px,3.5cqw,26px);font-weight:750;line-height:1.25}.grid8 small{font-size:.64em;font-weight:700}.grid8 em{display:inline-block;white-space:nowrap;font-style:normal;font-size:13px;font-weight:600;margin-left:6px;color:#ffffffd9}
 .grid8 p{font-size:13px;color:#ffffffd0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tall{max-height:430px;overflow-y:auto;margin-right:-10px;padding-right:10px}
 .board .list td{padding:11px 12px 11px 0}.board .list th{padding:8px 12px 10px 0;position:sticky;top:0;background:var(--surface);z-index:1}.board .list .r{padding-right:20px}.board .list td:last-child,.board .list th:last-child{padding-right:0}
@@ -332,7 +332,7 @@ const byName=(a,b)=>a.name.localeCompare(b.name,'id');
 
 /* ---------- ringkasan ---------- */
 const PAL=['var(--orange)','var(--s2)','#b8860b','#9a6fe0'];
-const big=n=>{const m=/^(\S+)(?: (.+))?$/.exec(n>=1e6?(n/(n>=1e9?1e9:1e6)).toLocaleString('id-ID',{maximumFractionDigits:2})+(n>=1e9?' M':' jt'):short(n));return `<span title="${rp(n)}">${m[1]}${m[2]?`<small> ${m[2]}</small>`:''}</span>`};
+const big=n=>{const m=/^(\S+)(?: (.+))?$/.exec(n>=1e6?(n/(n>=1e9?1e9:1e6)).toLocaleString('id-ID',{maximumFractionDigits:2})+(n>=1e9?' M':' jt'):short(n));return `<span class="num" title="${rp(n)}"><small>Rp</small>${m[1]}${m[2]?`<small> ${m[2]}</small>`:''}</span>`};
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 function calc(){
   const now=thisM(),act=S.clients.filter(c=>c.status==='aktif');
@@ -368,14 +368,14 @@ function vRingkasan(){
     <section class="panel"><div class="ph"><h2>Status klien</h2></div><ul class="stat">${Object.entries(STATUS).map(([k,v])=>{const n=by(k).length;return `<li><span>${v}</span><span>${n?`<b style="width:${n/most*100}%"></b>`:''}</span><span>${n}</span></li>`}).join('')}</ul></section>
   </div>
   <div class="colm mid">
-    <section class="kpi"><h1>Est. revenue ${mName(now,1)} <span>(Rp)</span></h1><p class="big num">${Math.round(cur.t).toLocaleString('id-ID')}</p>
+    <section class="kpi"><h1>Est. revenue ${mName(now,1)}</h1><p class="big num"><small>Rp</small>${Math.round(cur.t).toLocaleString('id-ID')}</p>
       <div class="pills"><span>Klien aktif <b>${by('aktif').length}</b></span><span>Ditagih bulan ini <b>${shares.length}</b></span></div>
       <dl class="grid8">
         ${m('Retainer',big(cur.r))}${m('Project',big(cur.p))}
-        ${m('Rata-rata per klien',big(shares.length?cur.t/shares.length:0))}
+        ${m('Rata-rata/klien',big(shares.length?cur.t/shares.length:0))}
         ${m('Klien terbesar',shares.length?pct(shares[0][1],cur.t)+'<small>%</small>':'–',shares[0]?.[0])}
-        ${m('Est. bulan depan',big(nxt.t)+(diff===null?'':`<em>${diff>0?'▲':diff<0?'▼':''} ${Math.abs(diff)}%</em>`))}
-        ${m('Est. 12 bulan',big(months.reduce((t,x)=>t+x.t,0)),mName(now)+' – '+mName(months[11].m))}
+        ${m('Est. bulan depan',big(nxt.t),diff===null?'':diff?`${diff>0?'▲ naik':'▼ turun'} ${Math.abs(diff)}%`:'Sama')}
+        ${m('Est. 12 bulan',big(months.reduce((t,x)=>t+x.t,0)),(mName(now)+' – '+mName(months[11].m)).replace(/ 20/g,' '))}
         ${m('Potensi prospek',big(pm||po)+(pm?'<em>/bln</em>':po?'<em>project</em>':''),pm&&po?'+ '+rp(po)+' project':'')}
         ${m('Kredensial',S.creds.length)}
       </dl></section>
