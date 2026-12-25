@@ -95,6 +95,8 @@ main{padding:20px 20px 40px;max-width:1720px;margin-inline:auto}
 .board .tools{margin:0 0 6px;gap:8px}.board .tools .in{min-height:40px;border-radius:7px;padding-block:6px}.board .tools .in:not(select){padding-left:14px}
 .todo li,.quick li{border-top:1px solid var(--line)}.todo li:first-child,.quick li:first-child{border-top:0}
 .todo button{width:100%;text-align:left;border:0;background:none;padding:10px 0;font-size:14px;line-height:1.4;display:block}.todo button:hover{color:var(--orange)}.todo button span{display:block;color:var(--muted)}
+.bills{max-height:300px}.bills button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px}.bills b{font-weight:650}.bills button span:nth-of-type(2){text-align:right}.todo button .soon{color:#ff8a6f;font-weight:650}.bills .add{text-decoration:underline;text-underline-offset:3px}
+.quick.tall{max-height:300px}
 .count{background:var(--orange);color:var(--ink);border-radius:20px;padding:1px 9px;font-size:13px;font-weight:750}
 .quick li{display:flex;align-items:center;gap:6px;padding:9px 0;font-size:14px;line-height:1.35}.quick li>div{flex:1;overflow-wrap:anywhere}
 .rings{display:grid;grid-template-columns:1fr 1fr;gap:16px}.rings>div{position:relative;max-width:130px;width:100%;margin-inline:auto}.rings svg{display:block;width:100%;transform:rotate(-90deg)}.rings circle{fill:none;stroke-width:6}.rings p{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:13px;line-height:1.35;color:var(--muted)}.rings b{font-size:20px;color:var(--paper)}
@@ -135,7 +137,7 @@ nav{top:auto;right:0;width:auto;flex-direction:row;padding:6px 10px calc(6px + e
 .kpi{padding:22px 18px}.grid8{grid-template-columns:1fr 1fr;gap:18px 14px}.grid8 dd{font-size:23px}
 .list thead{display:none}.list tr,.board .list tr{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--line)}
 .list td,.board .list td{border:0;padding:0}.list td:first-child{grid-column:1}.list td.act{grid-column:2;grid-row:1}.list td.r,.list td.per{grid-column:1/-1;text-align:left}
-.tall{max-height:440px}}
+.tall{max-height:440px}.bills.tall{max-height:360px}}
 @media(max-width:460px){.grid2{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -327,6 +329,13 @@ const thisM=()=>{const d=new Date();return ym(d.getFullYear(),d.getMonth())};
 const addM=(s,n)=>{const [y,m]=s.split('-').map(Number),t=y*12+m-1+n;return ym(Math.floor(t/12),t%12)};
 const mName=(s,full)=>{const [y,m]=s.split('-').map(Number);return (full?BLNP:BLN)[m-1]+' '+y};
 const rev=(c,m)=>c.status!=='aktif'||!c.fee?0:c.bill==='sekali'?(c.start===m?c.fee:0):(c.start<=m&&(!c.end||m<=c.end)?c.fee:0);
+const dueIn=(c,m)=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo-1,Math.min(c.day,new Date(y,mo,0).getDate()))};
+function nextBill(c){
+  const now=thisM(),d0=new Date();d0.setHours(0,0,0,0);
+  for(let i=0;i<=60;i++){const m=addM(now,i);if(!rev(c,m))continue;if(!c.day)return {c,m};const d=dueIn(c,m);if(d>=d0)return {c,m,d,left:Math.round((d-d0)/864e5),fee:rev(c,m)}}
+  return null;
+}
+const billTxt=c=>!c.day||!c.fee?'':c.bill==='sekali'?dueIn(c,c.start).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'tgl '+c.day;
 const client=id=>S.clients.find(c=>c.id===id);
 const byName=(a,b)=>a.name.localeCompare(b.name,'id');
 
@@ -359,6 +368,7 @@ function vRingkasan(){
   }
   const diff=cur.t?Math.round((nxt.t-cur.t)/cur.t*100):null,most=Math.max(...Object.keys(STATUS).map(k=>by(k).length));
   const none='<p class="muted small">Muncul setelah ada fee klien aktif yang ditagih bulan ini.</p>';
+  const bills=S.clients.map(nextBill).filter(Boolean).sort((a,b)=>(a.d?a.d.getTime():Infinity)-(b.d?b.d.getTime():Infinity)||byName(a.c,b.c)||0);
   const creds=[...S.creds].sort((a,b)=>cName(a.client).localeCompare(cName(b.client),'id')||a.label.localeCompare(b.label,'id'));
   const m=(l,v,sub)=>`<div><dt>${l}</dt><dd>${v}</dd>${sub?`<p title="${esc(sub)}">${esc(sub)}</p>`:''}</div>`;
   return `<div class="board">
@@ -382,6 +392,7 @@ function vRingkasan(){
     <section class="panel"><div class="ph"><h2>Daftar klien</h2><button class="sq" data-act="client">Tambah klien</button></div>${kTools()}<div id="rows" class="tall">${rKlien()}</div></section>
   </div>
   <div class="colm">
+    <section class="panel"><div class="ph"><h2>Tagihan berikutnya</h2></div>${bills.length?`<ul class="todo bills tall">${bills.map(b=>`<li><button data-act="client" data-id="${esc(b.c.id)}"><b>${esc(b.c.name)}</b>${b.d?`<b class="num">${rp(b.fee)}</b><span>${b.d.toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',...(b.d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})}</span><span class="${b.left<=3?'soon':''}">${b.left===0?'Hari ini':b.left===1?'Besok':b.left+' hari lagi'}</span>`:'<b class="add">Isi tanggal</b><span>Tanggal belum diisi</span>'}</button></li>`).join('')}</ul>`:'<p class="muted small">Muncul setelah ada klien aktif dengan fee.</p>'}</section>
     <section class="panel"><div class="ph"><h2>Akses cepat</h2><button class="sq" data-act="cred">Tambah</button></div>${creds.length?`<ul class="quick tall">${creds.map(x=>`<li><div>${esc(x.label)}<br><span class="muted">${esc(cName(x.client))}</span></div>${x.user?`<button class="mini" data-act="copyU" data-id="${esc(x.id)}" aria-label="Salin username ${esc(x.label)} ${esc(cName(x.client))}">User</button>`:''}${x.pass?`<button class="mini go" data-act="copyP" data-id="${esc(x.id)}" aria-label="Salin password ${esc(x.label)} ${esc(cName(x.client))}">Pass</button>`:''}</li>`).join('')}</ul>`:'<p class="muted small">Kredensial yang kamu simpan muncul di sini. Username dan password tinggal klik untuk disalin.</p>'}</section>
     <section class="panel"><div class="ph"><h2>Perlu dicek</h2>${todo.length?`<span class="count">${todo.length}</span>`:''}</div>${todo.length?`<ul class="todo tall">${todo.map(([c,t])=>`<li><button data-act="client" data-id="${esc(c.id)}">${esc(c.name)}<span>${t}</span></button></li>`).join('')}</ul>`:'<p class="muted small">Tidak ada. Semua fee terisi dan tidak ada kontrak yang segera habis.</p>'}</section>
     <section class="panel"><div class="ph"><h2>Tipe revenue</h2></div>${cur.t?`<div class="rings">${[['Retainer',cur.r,'var(--orange)'],['Project',cur.p,'var(--s2)']].map(([l,v,c])=>`<div title="${l}: ${rp(v)}">${arc([[v/cur.t,c]],57,120,0)}<p><b class="num">${l==='Retainer'?pct(v,cur.t):100-pct(cur.r,cur.t)}%</b>${l}</p></div>`).join('')}</div>`:none}</section>
@@ -424,7 +435,7 @@ function rKlien(){
     const n=S.creds.filter(x=>x.client===c.id).length;
     return `<tr><td><div class="name">${esc(c.name)}</div><div class="muted small">${esc([c.services.join(', '),c.pic&&'PIC '+c.pic,c.contact].filter(Boolean).join(' · '))}</div></td>
     <td><span class="st ${esc(c.status)}">${STATUS[c.status]||''}</span></td>
-    <td class="r num">${c.fee?rp(c.fee)+`<span class="muted">${c.bill==='sekali'?' project':' /bln'}</span>`:'<span class="muted">Fee belum diisi</span>'}</td>
+    <td class="r num">${c.fee?rp(c.fee)+`<span class="muted">${c.bill==='sekali'?' project':' /bln'}</span>${billTxt(c)?`<div class="muted small">Tagihan ${billTxt(c)}</div>`:''}`:'<span class="muted">Fee belum diisi</span>'}</td>
     ${mini?'':`<td class="per muted">${c.bill==='sekali'?mName(c.start):c.end?mName(c.start)+' – '+mName(c.end):'Sejak '+mName(c.start)}</td>`}
     <td class="per"><button class="mini" data-act="credsOf" data-id="${esc(c.id)}">${mini?(n?'Akses ('+n+')':'+ Akses'):n?n+' kredensial':'Tambah kredensial'}</button></td>
     <td class="act"><button class="mini" data-act="client" data-id="${esc(c.id)}" aria-label="Edit ${esc(c.name)}">Edit</button></td></tr>`}).join('')}</tbody></table>`;
@@ -479,12 +490,13 @@ function clientDlg(id){
   <div class="grid2"><div><label for="cB">Tipe tagihan</label><select class="in" id="cB">${opt('bulanan','Retainer per bulan',c.bill)}${opt('sekali','Project, sekali bayar',c.bill)}</select></div>
   <div><label for="cF">Fee (Rp)</label><input class="in" id="cF" inputmode="numeric" placeholder="5.000.000" value="${c.fee?c.fee.toLocaleString('id-ID'):''}"></div></div>
   <div class="grid2"><div><label for="cA" id="cAl"></label><select class="in" id="cA">${monthOpts(c.start)}</select></div>
-  <div id="cEb"><label for="cE">Bulan terakhir</label><select class="in" id="cE">${monthOpts(c.end,'Tanpa batas')}</select></div></div>
+  <div id="cEb"><label for="cE">Bulan terakhir</label><select class="in" id="cE">${monthOpts(c.end,'Tanpa batas')}</select></div>
+  <div><label for="cD">Tanggal tagihan</label><select class="in" id="cD">${opt('','Belum diisi',String(c.day||''))}${Array.from({length:31},(_,i)=>opt(String(i+1),'Tanggal '+(i+1),String(c.day||''))).join('')}</select><p class="hint" id="cDh"></p></div></div>
   <div class="grid2"><div><label for="cP">Nama PIC</label><input class="in" id="cP" value="${esc(c.pic)}"></div><div><label for="cK">Kontak</label><input class="in" id="cK" placeholder="WhatsApp atau email" value="${esc(c.contact)}"></div></div>
   <div><label for="cO">Catatan</label><textarea class="in" id="cO">${esc(c.notes)}</textarea></div>${foot(id)}</form>`);
   billUi();
 }
-function billUi(){const s=$('cB').value==='sekali';$('cEb').hidden=s;$('cAl').textContent=s?'Bulan ditagih':'Bulan mulai'}
+function billUi(){const s=$('cB').value==='sekali';$('cEb').hidden=s;$('cAl').textContent=s?'Bulan ditagih':'Bulan mulai';$('cDh').textContent=s?'':'Berlaku tiap bulan. Tanggal 29–31 jadi akhir bulan di bulan yang lebih pendek.'}
 function credDlg(id){
   const x=S.creds.find(y=>y.id===id)||{client:q.cc&&q.cc!==INT?q.cc:'',label:'',user:'',pass:'',url:'',notes:''};
   openDlg(`<form class="dlg" id="credForm" data-id="${esc(id||'')}" autocomplete="off"><h2>${id?'Edit kredensial':'Kredensial baru'}</h2>
@@ -638,7 +650,7 @@ document.addEventListener('submit',async e=>{
     tab='klien';render();await save();toast(p.length+' klien ditambahkan');
   }
   if(f.id==='clientForm'){
-    const once=$('cB').value==='sekali',c={u:Date.now(),name:v('cN'),status:$('cS').value,services:[...f.querySelectorAll('[name=svc]:checked')].map(i=>i.value),bill:$('cB').value,fee:Number($('cF').value.replace(/\D/g,''))||null,start:$('cA').value,end:once?'':$('cE').value,pic:v('cP'),contact:v('cK'),notes:v('cO')};
+    const once=$('cB').value==='sekali',c={u:Date.now(),name:v('cN'),status:$('cS').value,services:[...f.querySelectorAll('[name=svc]:checked')].map(i=>i.value),bill:$('cB').value,fee:Number($('cF').value.replace(/\D/g,''))||null,start:$('cA').value,day:Number($('cD').value)||null,end:once?'':$('cE').value,pic:v('cP'),contact:v('cK'),notes:v('cO')};
     if(!c.name)return $('dErr').textContent='Nama klien wajib diisi.';
     if(c.end&&c.end<c.start)return $('dErr').textContent='Bulan terakhir lebih awal dari bulan mulai.';
     const old=client(f.dataset.id);old?Object.assign(old,c):S.clients.push({id:uid(),...c});
