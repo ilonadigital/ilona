@@ -99,6 +99,7 @@ main{padding:20px 20px 40px;max-width:1720px;margin-inline:auto}
 .bills{max-height:330px}.bills li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0}.bills li>button{padding:0}.bills b{font-weight:650}.bills i{font-style:normal}.bills li>div{display:grid;justify-items:end;gap:4px;font-size:14px}.bills .mini{width:auto;display:inline-block;color:var(--paper);text-align:center}.bills .mini:hover{color:var(--paper)}#cPr{min-height:48px;display:flex;align-items:center;gap:6px;font-weight:650}#cPr .muted{font-weight:500}.soon{color:#ff8a6f;font-weight:650}.owe{margin:-4px 0 6px}
 #toast button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;padding:4px 0 4px 14px;cursor:pointer}.pays{list-style:none;padding:0;margin:0}.pays li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .quick.tall{max-height:300px}
+.got{font:750 30px/1.25 var(--display);letter-spacing:-.02em}.meter{height:8px;border-radius:8px;background:#ffffff1f;margin:8px 0;overflow:hidden}.meter i{display:block;height:100%;border-radius:8px;background:var(--orange)}.hh{font:650 14px/1.4 var(--body);margin:16px 0 4px;letter-spacing:0}.hist{list-style:none;margin:0;padding:0}.hist.tall{max-height:220px}.hist li{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.hist li>.small{grid-column:1/-1;text-align:right}
 .count{background:var(--orange);color:var(--ink);border-radius:20px;padding:1px 9px;font-size:13px;font-weight:750}
 .quick li{display:flex;align-items:center;gap:6px;padding:9px 0;font-size:14px;line-height:1.35}.quick li>div{flex:1;overflow-wrap:anywhere}
 .rings{display:grid;grid-template-columns:1fr 1fr;gap:16px}.rings>div{position:relative;max-width:130px;width:100%;margin-inline:auto}.rings svg{display:block;width:100%;transform:rotate(-90deg)}.rings circle{fill:none;stroke-width:6}.rings p{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:13px;line-height:1.35;color:var(--muted)}.rings b{font-size:20px;color:var(--paper)}
@@ -350,6 +351,18 @@ function billsOf(c){
   return out;
 }
 const lateOf=c=>billsOf(c).filter(b=>b.left<0);
+/* uang masuk per bulan tagihan: lunas dari catatan c.paid, sisa dari tagihan yang belum ditandai */
+function cash(){
+  const now=thisM(),o={},at=m=>o[m]||(o[m]={m,paid:0,due:0,noDay:0});at(now);
+  for(const c of S.clients){
+    for(const [m,p] of Object.entries(c.paid||{}))at(m).paid+=p.fee;
+    for(const b of billsOf(c)){
+      if(b.d){if(b.m<=now)at(b.m).due+=b.fee}
+      else if(rev(c,now)&&!c.paid?.[now]){at(now).due+=rev(c,now);at(now).noDay++}
+    }
+  }
+  return Object.values(o).sort((a,b)=>b.m.localeCompare(a.m));
+}
 const dTxt=d=>d.toLocaleDateString('id-ID',{day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});
 const leftTxt=n=>n<0?`Telat ${-n} hari`:n===0?'Hari ini':n===1?'Besok':n+' hari lagi';
 const billTxt=c=>!c.day||!c.fee?'':c.bill==='sekali'?dueIn(c,c.start).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'tgl '+c.day;
@@ -386,6 +399,7 @@ function vRingkasan(){
   const diff=cur.t?Math.round((nxt.t-cur.t)/cur.t*100):null,most=Math.max(...Object.keys(STATUS).map(k=>by(k).length));
   const none='<p class="muted small">Muncul setelah ada fee klien aktif yang ditagih bulan ini.</p>';
   const bills=S.clients.flatMap(billsOf).sort((a,b)=>(a.d?a.d.getTime():Infinity)-(b.d?b.d.getTime():Infinity)||byName(a.c,b.c)||0);
+  const cs=cash(),cn=cs.find(x=>x.m===now),past=cs.filter(x=>x.m!==now),cTot=cn.paid+cn.due,cPct=cn.due?Math.min(99,pct(cn.paid,cTot)):100;
   const nowB=by('aktif').filter(c=>rev(c,now)),known=nowB.filter(c=>c.cost!=null),nocost=nowB.length-known.length,kfee=known.reduce((t,c)=>t+c.fee,0),net=known.reduce((t,c)=>t+c.fee-c.cost,0);
   const late=bills.filter(b=>b.left<0);
   const creds=[...S.creds].sort((a,b)=>cName(a.client).localeCompare(cName(b.client),'id')||a.label.localeCompare(b.label,'id'));
@@ -413,6 +427,8 @@ function vRingkasan(){
   </div>
   <div class="colm">
     <section class="panel"><div class="ph"><h2>Tagihan</h2>${late.length?`<span class="count">${late.length} telat</span>`:''}</div>${late.length?`<p class="small owe">Belum dibayar <b class="num">${rp(late.reduce((t,b)=>t+b.fee,0))}</b></p>`:''}${bills.length?`<ul class="todo bills tall">${bills.map(b=>{const id=esc(b.c.id),nm=esc(b.c.name);return `<li><button data-act="client" data-id="${id}"><b>${nm}</b><span>${b.d?`${dTxt(b.d)} · <i class="${b.left<=3?'soon':''}">${leftTxt(b.left)}</i>`:'Tanggal belum diisi'}</span></button><div>${b.d?`<b class="num">${rp(b.fee)}</b><button class="mini" data-act="pay" data-id="${id}" data-m="${esc(b.m)}" aria-label="Tandai lunas ${nm}, tagihan ${mName(b.m)}">Lunas</button>`:`<button class="mini" data-act="client" data-id="${id}" aria-label="Isi tanggal tagihan ${nm}">Isi tanggal</button>`}</div></li>`}).join('')}</ul>`:'<p class="muted small">Muncul setelah ada klien aktif dengan fee.</p>'}</section>
+    <section class="panel"><div class="ph"><h2>Uang masuk</h2></div><p class="small muted">Tagihan ${mName(now,1)}</p>${cTot?`<p class="got num">${rp(cn.paid)}</p><div class="meter" aria-hidden="true"><i style="width:${cn.paid?Math.max(2,cPct):0}%"></i></div><p class="small">${cn.due?`${cPct}% dari <span class="num">${rp(cTot)}</span>, sisa <b class="num">${rp(cn.due)}</b>`:'Semua tagihan bulan ini lunas'}</p>${cn.noDay?`<p class="small muted">${cn.noDay} klien belum bisa ditandai lunas karena tanggal tagihannya kosong.</p>`:''}`:'<p class="small">Tidak ada tagihan bulan ini.</p>'}
+      <h3 class="hh">Riwayat</h3>${past.length?`<ul class="hist tall">${past.map(x=>`<li><span>${mName(x.m)}</span><b class="num">${rp(x.paid)}</b><span class="small ${x.m<now&&x.due?'soon':'muted'}">${x.m>now?'Dibayar di muka':x.due?'Sisa '+rp(x.due):'Semua lunas'}</span></li>`).join('')}</ul>`:'<p class="small muted">Bulan lain muncul di sini setelah ada tagihan yang lunas atau lewat bulan.</p>'}</section>
     <section class="panel"><div class="ph"><h2>Akses cepat</h2><button class="sq" data-act="cred">Tambah</button></div>${creds.length?`<ul class="quick tall">${creds.map(x=>`<li><div>${esc(x.label)}<br><span class="muted">${esc(cName(x.client))}</span></div>${x.user?`<button class="mini" data-act="copyU" data-id="${esc(x.id)}" aria-label="Salin username ${esc(x.label)} ${esc(cName(x.client))}">User</button>`:''}${x.pass?`<button class="mini go" data-act="copyP" data-id="${esc(x.id)}" aria-label="Salin password ${esc(x.label)} ${esc(cName(x.client))}">Pass</button>`:''}</li>`).join('')}</ul>`:'<p class="muted small">Kredensial yang kamu simpan muncul di sini. Username dan password tinggal klik untuk disalin.</p>'}</section>
     <section class="panel"><div class="ph"><h2>Perlu dicek</h2>${todo.length?`<span class="count">${todo.length}</span>`:''}</div>${todo.length?`<ul class="todo tall">${todo.map(([c,t])=>`<li><button data-act="client" data-id="${esc(c.id)}">${esc(c.name)}<span>${t}</span></button></li>`).join('')}</ul>`:'<p class="muted small">Tidak ada. Semua fee terisi dan tidak ada kontrak yang segera habis.</p>'}</section>
     <section class="panel"><div class="ph"><h2>Tipe revenue</h2></div>${cur.t?`<div class="rings">${[['Retainer',cur.r,'var(--orange)'],['Project',cur.p,'var(--s2)']].map(([l,v,c])=>`<div title="${l}: ${rp(v)}">${arc([[v/cur.t,c]],57,120,0)}<p><b class="num">${l==='Retainer'?pct(v,cur.t):100-pct(cur.r,cur.t)}%</b>${l}</p></div>`).join('')}</div>`:none}</section>
@@ -669,7 +685,8 @@ const A={
     if(!b.classList.contains('sure')){
       b.classList.add('sure');b.textContent='Ya, hapus permanen';
       const n=isC?S.creds.filter(x=>x.client===id).length:0;
-      $('dErr').textContent=n?`${n} kredensialnya tidak ikut terhapus, pindah ke "Ilona & lainnya".`:'Data yang dihapus tidak bisa dikembalikan.';return;
+      const has=isC&&Object.keys(client(id)?.paid||{}).length;
+      $('dErr').textContent=(has?'Catatan uang masuk klien ini ikut hilang dari riwayat. Kalau kerja samanya selesai, cukup ubah status jadi Selesai. ':'')+(n?`${n} kredensialnya tidak ikut terhapus, pindah ke "Ilona & lainnya".`:'Data yang dihapus tidak bisa dikembalikan.');return;
     }
     S.del[id]=Date.now();
     if(isC){S.clients=S.clients.filter(c=>c.id!==id);S.creds.forEach(x=>{if(x.client===id){x.client='';x.u=Date.now()}});if(q.cc===id)q.cc=''}else S.creds=S.creds.filter(x=>x.id!==id);
