@@ -95,7 +95,7 @@ main{padding:20px 20px 40px;max-width:1720px;margin-inline:auto}
 .board .tools{margin:0 0 6px;gap:8px}.board .tools .in{min-height:40px;border-radius:7px;padding-block:6px}.board .tools .in:not(select){padding-left:14px}
 .todo li,.quick li{border-top:1px solid var(--line)}.todo li:first-child,.quick li:first-child{border-top:0}
 .todo button{width:100%;text-align:left;border:0;background:none;padding:10px 0;font-size:14px;line-height:1.4;display:block}.todo button:hover{color:var(--orange)}.todo button span{display:block;color:var(--muted)}
-.bills{max-height:330px}.bills li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0}.bills li>button{padding:0}.bills b{font-weight:650}.bills i{font-style:normal}.bills li>div{display:grid;justify-items:end;gap:4px;font-size:14px}.bills .mini{width:auto;display:inline-block;color:var(--paper);text-align:center}.bills .mini:hover{color:var(--paper)}.soon{color:#ff8a6f;font-weight:650}.owe{margin:-4px 0 6px}
+.bills{max-height:330px}.bills li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0}.bills li>button{padding:0}.bills b{font-weight:650}.bills i{font-style:normal}.bills li>div{display:grid;justify-items:end;gap:4px;font-size:14px}.bills .mini{width:auto;display:inline-block;color:var(--paper);text-align:center}.bills .mini:hover{color:var(--paper)}#cPr{min-height:48px;display:flex;align-items:center;gap:6px;font-weight:650}#cPr .muted{font-weight:500}.soon{color:#ff8a6f;font-weight:650}.owe{margin:-4px 0 6px}
 #toast button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;padding:4px 0 4px 14px;cursor:pointer}.pays{list-style:none;padding:0;margin:0}.pays li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .quick.tall{max-height:300px}
 .count{background:var(--orange);color:var(--ink);border-radius:20px;padding:1px 9px;font-size:13px;font-weight:750}
@@ -443,16 +443,23 @@ function vKlien(){
 }
 const kTools=()=>`<div class="tools"><input class="in" id="fk" type="search" placeholder="Cari nama, layanan, atau PIC" aria-label="Cari klien" value="${esc(q.k)}">
   <select class="in" id="fks" aria-label="Filter status"><option value="">Semua status</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${q.ks===k?' selected':''}>${v}</option>`).join('')}</select></div>`;
+/* profit = fee - biaya; biaya kosong berarti belum diketahui, bukan nol */
+function profTxt(fee,cost){
+  if(!fee)return '';
+  if(cost==null)return '<span class="muted">Biaya belum diisi</span>';
+  const p=fee-cost;return p<0?`<span class="soon">Rugi ${rp(-p)}</span>`:`Profit ${rp(p)} <span class="muted">(${pct(p,fee)}%)</span>`;
+}
 function rKlien(){
   const mini=tab==='ringkasan';
   const t=q.k.toLowerCase().trim(),ord=Object.keys(STATUS);
   const l=S.clients.filter(c=>(!q.ks||c.status===q.ks)&&(!t||[c.name,c.pic,c.contact,c.notes,...c.services].join(' ').toLowerCase().includes(t))).sort((a,b)=>ord.indexOf(a.status)-ord.indexOf(b.status)||byName(a,b));
   if(!l.length)return '<p class="muted" style="padding:24px 0">Tidak ada klien yang cocok.</p>';
-  return `<table class="list"><thead><tr><th>Klien</th><th>Status</th><th class="r">Fee</th>${mini?'':'<th>Periode</th>'}<th>Akses</th><th></th></tr></thead><tbody>${l.map(c=>{
+  return `<table class="list"><thead><tr><th>Klien</th><th>Status</th><th class="r">Fee</th>${mini?'':'<th class="r">Profit</th><th>Periode</th>'}<th>Akses</th><th></th></tr></thead><tbody>${l.map(c=>{
     const n=S.creds.filter(x=>x.client===c.id).length;
     return `<tr><td><div class="name">${esc(c.name)}</div><div class="muted small">${esc([c.services.join(', '),c.pic&&'PIC '+c.pic,c.contact].filter(Boolean).join(' · '))}</div></td>
     <td><span class="st ${esc(c.status)}">${STATUS[c.status]||''}</span></td>
-    <td class="r num">${c.fee?rp(c.fee)+`<span class="muted">${c.bill==='sekali'?' project':' /bln'}</span>${billTxt(c)?`<div class="muted small">Tagihan ${billTxt(c)}</div>`:''}`+(lateOf(c).length?`<div class="small soon">${lateOf(c).length} telat</div>`:''):'<span class="muted">Fee belum diisi</span>'}</td>
+    <td class="r num">${c.fee?rp(c.fee)+`<span class="muted">${c.bill==='sekali'?' project':' /bln'}</span>${billTxt(c)?`<div class="muted small">Tagihan ${billTxt(c)}</div>`:''}`+(lateOf(c).length?`<div class="small soon">${lateOf(c).length} telat</div>`:'')+(mini?`<div class="small">${profTxt(c.fee,c.cost)}</div>`:''):'<span class="muted">Fee belum diisi</span>'}</td>
+    ${mini?'':`<td class="r num">${profTxt(c.fee,c.cost)}</td>`}
     ${mini?'':`<td class="per muted">${c.bill==='sekali'?mName(c.start):c.end?mName(c.start)+' – '+mName(c.end):'Sejak '+mName(c.start)}</td>`}
     <td class="per"><button class="mini" data-act="credsOf" data-id="${esc(c.id)}">${mini?(n?'Akses ('+n+')':'+ Akses'):n?n+' kredensial':'Tambah kredensial'}</button></td>
     <td class="act"><button class="mini" data-act="client" data-id="${esc(c.id)}" aria-label="Edit ${esc(c.name)}">Edit</button></td></tr>`}).join('')}</tbody></table>`;
@@ -498,6 +505,7 @@ function monthOpts(cur,none){
 }
 function openDlg(html){$('dlg').innerHTML=html;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
 const foot=(isEdit)=>`<p class="err" id="dErr" role="alert"></p><div class="dlg-foot">${isEdit?'<button type="button" class="btn danger" data-act="del">Hapus</button>':''}<button type="button" class="btn" data-act="close">Batal</button><button class="btn main">Simpan</button></div>`;
+const PIC=['Hilman','Fajar','Arul','Fikri'];
 function clientDlg(id){
   const c=client(id)||{name:'',status:'aktif',services:[],bill:'bulanan',fee:null,start:thisM(),end:'',pic:'',contact:'',notes:''};
   openDlg(`<form class="dlg" id="clientForm" data-id="${esc(id||'')}" autocomplete="off"><h2>${id?'Edit klien':'Klien baru'}</h2>
@@ -505,11 +513,13 @@ function clientDlg(id){
   <div><label for="cS">Status</label><select class="in" id="cS">${Object.entries(STATUS).map(([k,v])=>opt(k,v,c.status)).join('')}</select></div></div>
   <div><span class="lab">Layanan</span><div class="chips">${SERVICES.map(s=>`<label><input type="checkbox" name="svc" value="${esc(s)}"${c.services.includes(s)?' checked':''}><span>${esc(s)}</span></label>`).join('')}</div></div>
   <div class="grid2"><div><label for="cB">Tipe tagihan</label><select class="in" id="cB">${opt('bulanan','Retainer per bulan',c.bill)}${opt('sekali','Project, sekali bayar',c.bill)}</select></div>
-  <div><label for="cF">Fee (Rp)</label><input class="in" id="cF" inputmode="numeric" placeholder="5.000.000" value="${c.fee?c.fee.toLocaleString('id-ID'):''}"></div></div>
+  <div><label for="cF">Fee (Rp)</label><input class="in" id="cF" inputmode="numeric" placeholder="5.000.000" value="${c.fee?c.fee.toLocaleString('id-ID'):''}"></div>
+  <div><label for="cC" id="cCl"></label><input class="in" id="cC" inputmode="numeric" placeholder="2.000.000" value="${c.cost!=null?c.cost.toLocaleString('id-ID'):''}"><p class="hint">Gaji, freelancer, tools, dan biaya lain untuk klien ini. Isi 0 kalau tidak ada.</p></div>
+  <div><span class="lab">Est. profit</span><p class="num" id="cPr" role="status"></p></div></div>
   <div class="grid2"><div><label for="cA" id="cAl"></label><select class="in" id="cA">${monthOpts(c.start)}</select></div>
   <div id="cEb"><label for="cE">Bulan terakhir</label><select class="in" id="cE">${monthOpts(c.end,'Tanpa batas')}</select></div>
   <div><label for="cD">Tanggal tagihan</label><select class="in" id="cD">${opt('','Belum diisi',String(c.day||''))}${Array.from({length:31},(_,i)=>opt(String(i+1),'Tanggal '+(i+1),String(c.day||''))).join('')}</select><p class="hint" id="cDh"></p></div></div>
-  <div class="grid2"><div><label for="cP">Nama PIC</label><input class="in" id="cP" value="${esc(c.pic)}"></div><div><label for="cK">Kontak</label><input class="in" id="cK" placeholder="WhatsApp atau email" value="${esc(c.contact)}"></div></div>
+  <div class="grid2"><div><label for="cP">PIC</label><select class="in" id="cP">${opt('','Belum diisi',c.pic||'')}${[...PIC,...(c.pic&&!PIC.includes(c.pic)?[c.pic]:[])].map(p=>opt(p,p,c.pic)).join('')}</select></div><div><label for="cK">Kontak</label><input class="in" id="cK" placeholder="WhatsApp atau email" value="${esc(c.contact)}"></div></div>
   ${pays(c)}<div><label for="cO">Catatan</label><textarea class="in" id="cO">${esc(c.notes)}</textarea></div>${foot(id)}</form>`);
   billUi();
 }
@@ -517,7 +527,9 @@ function pays(c){
   const l=Object.entries(c.paid||{}).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,12);
   return l.length?`<div><span class="lab">Sudah lunas</span><ul class="pays">${l.map(([m,p])=>`<li><span>${mName(m)} <span class="muted small num">${rp(p.fee)}, ditandai ${dTxt(unIso(p.at))}</span></span><button type="button" class="mini" data-act="unpay" data-id="${esc(c.id)}" data-m="${esc(m)}" aria-label="Batalkan tanda lunas ${mName(m)}">Batalkan</button></li>`).join('')}</ul></div>`:'';
 }
-function billUi(){const s=$('cB').value==='sekali';$('cEb').hidden=s;$('cAl').textContent=s?'Bulan ditagih':'Bulan mulai';$('cDh').textContent=s?'':'Berlaku tiap bulan. Tanggal 29–31 jadi akhir bulan di bulan yang lebih pendek.'}
+const money=id=>{const t=$(id).value.replace(/\D/g,'');return t===''?null:Number(t)};
+function profUi(){const f=money('cF');$('cPr').innerHTML=f?profTxt(f,money('cC')):'<span class="muted">Isi fee dan biaya dulu</span>'}
+function billUi(){const s=$('cB').value==='sekali';profUi();$('cCl').textContent=s?'Biaya project (Rp)':'Biaya per bulan (Rp)';$('cEb').hidden=s;$('cAl').textContent=s?'Bulan ditagih':'Bulan mulai';$('cDh').textContent=s?'':'Berlaku tiap bulan. Tanggal 29–31 jadi akhir bulan di bulan yang lebih pendek.'}
 function credDlg(id){
   const x=S.creds.find(y=>y.id===id)||{client:q.cc&&q.cc!==INT?q.cc:'',label:'',user:'',pass:'',url:'',notes:''};
   openDlg(`<form class="dlg" id="credForm" data-id="${esc(id||'')}" autocomplete="off"><h2>${id?'Edit kredensial':'Kredensial baru'}</h2>
@@ -682,7 +694,7 @@ document.addEventListener('submit',async e=>{
     tab='klien';render();await save();toast(p.length+' klien ditambahkan');
   }
   if(f.id==='clientForm'){
-    const once=$('cB').value==='sekali',c={u:Date.now(),name:v('cN'),status:$('cS').value,services:[...f.querySelectorAll('[name=svc]:checked')].map(i=>i.value),bill:$('cB').value,fee:Number($('cF').value.replace(/\D/g,''))||null,start:$('cA').value,day:Number($('cD').value)||null,end:once?'':$('cE').value,pic:v('cP'),contact:v('cK'),notes:v('cO')};
+    const once=$('cB').value==='sekali',c={u:Date.now(),name:v('cN'),status:$('cS').value,services:[...f.querySelectorAll('[name=svc]:checked')].map(i=>i.value),bill:$('cB').value,fee:money('cF')||null,cost:money('cC'),start:$('cA').value,day:Number($('cD').value)||null,end:once?'':$('cE').value,pic:v('cP'),contact:v('cK'),notes:v('cO')};
     if(!c.name)return $('dErr').textContent='Nama klien wajib diisi.';
     if(c.end&&c.end<c.start)return $('dErr').textContent='Bulan terakhir lebih awal dari bulan mulai.';
     const old=client(f.dataset.id);if(billed(c)){if(!old||!billed(old))c.since=thisM()}else if(old&&billed(old))c.owed=lateOf(old).map(b=>({m:b.m,d:iso(b.d),fee:b.fee}));
@@ -712,12 +724,12 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('input',e=>{
   const i=e.target.id,v=e.target.value;
-  if(i==='cF'){const n=v.replace(/\D/g,'').slice(0,13);e.target.value=n?Number(n).toLocaleString('id-ID'):''}
+  if(i==='cF'||i==='cC'){const n=v.replace(/\D/g,'').slice(0,13);e.target.value=n?Number(n).toLocaleString('id-ID'):'';profUi()}
   if(i==='cB')billUi();
   if(i==='fk'){q.k=v;$('rows').innerHTML=rKlien()}if(i==='fks'){q.ks=v;$('rows').innerHTML=rKlien()}
   if(i==='fc'){q.c=v;$('rows').innerHTML=rKred()}if(i==='fcc'){q.cc=v;$('rows').innerHTML=rKred()}
 });
-$('dlg').addEventListener('close',()=>{$('dlg').innerHTML=''});
+$('dlg').addEventListener('close',()=>{if(!$('dlg').open)$('dlg').innerHTML=''});
 
 /* tooltip grafik */
 function tip(b){
