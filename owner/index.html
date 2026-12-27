@@ -54,9 +54,9 @@ header{position:sticky;top:0;z-index:20;background:var(--surface);margin-left:-8
 header img{width:88px;display:block}header .t{border-left:1px solid var(--edge);padding-left:16px;font-weight:650;white-space:nowrap}header .d{color:var(--muted);font-size:14px;margin-right:auto;white-space:nowrap}
 .bar-end{display:flex;gap:8px;margin-left:auto}.bar-end .mini{background:#ffffff0f;border-color:transparent;border-radius:8px}.bar-end .mini:hover{border-color:var(--paper)}.bar-end .mini.warn{border-color:var(--orange)}
 nav{position:fixed;z-index:19;left:0;top:62px;bottom:0;width:84px;background:var(--surface);border-top:1px solid var(--bg);padding:12px 7px;display:flex;flex-direction:column;gap:6px}
-nav button{border:0;background:none;border-radius:8px;padding:9px 2px 8px;font-size:12px;font-weight:600;line-height:1.3;color:var(--muted);display:grid;justify-items:center;gap:5px}
+nav button,nav a{text-align:center;text-decoration:none;border:0;background:none;border-radius:8px;padding:9px 2px 8px;font-size:12px;font-weight:600;line-height:1.3;color:var(--muted);display:grid;justify-items:center;gap:5px}
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-nav button:hover{color:var(--paper)}nav button[aria-current=page]{background:#ffffff14;color:var(--orange)}
+nav button:hover,nav a:hover{color:var(--paper)}nav p{border-top:1px solid var(--line);margin-top:8px;padding-top:12px;font-size:12px;font-weight:600;text-align:center;color:var(--muted)}nav button[aria-current=page]{background:#ffffff14;color:var(--orange)}
 main{padding:20px 20px 40px;max-width:1720px;margin-inline:auto}
 .panel{background:var(--surface);border-radius:10px;padding:20px 22px}.page{max-width:1280px;margin-inline:auto;padding:clamp(18px,2.6vw,34px)}
 .panel .in{background-color:var(--bg)}
@@ -134,9 +134,9 @@ dialog::backdrop{background:#000000a8}
 @media(max-width:1280px){.board{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mid{grid-column:1/-1;order:-1}}
 @media(max-width:960px){.cred{grid-template-columns:1fr auto}.cred>.val{grid-column:1/-1}.cred>.edit{grid-row:1;grid-column:2}}
 @media(max-width:760px){#gate{grid-template-columns:1fr;grid-template-rows:auto 1fr}.gate-form{justify-content:flex-start}
-#app{padding:0 0 calc(74px + env(safe-area-inset-bottom,0px))}header{margin:0;padding-inline:14px;gap:12px}header .t,header .d{display:none}
-nav{top:auto;right:0;width:auto;flex-direction:row;padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}nav button{flex:1}
-#toast{bottom:92px}main{padding:12px 12px 24px}.board,.colm{gap:12px}.board{grid-template-columns:minmax(0,1fr)}
+#app{padding:0 0 calc(88px + env(safe-area-inset-bottom,0px))}header{margin:0;padding-inline:14px;gap:12px}header .t,header .d{display:none}
+nav{top:auto;right:0;width:auto;flex-direction:row;padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}nav button,nav a{flex:1 1 0;min-width:0;align-content:start}nav p{display:none}
+#toast{bottom:104px}main{padding:12px 12px 24px}.board,.colm{gap:12px}.board{grid-template-columns:minmax(0,1fr)}
 .kpi{padding:22px 18px}.grid8{grid-template-columns:1fr 1fr;gap:18px 14px}.grid8 dd{font-size:23px}
 .list thead{display:none}.list tr,.board .list tr{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--line)}
 .list td,.board .list td{border:0;padding:0}.list td:first-child{grid-column:1}.list td.act{grid-column:2;grid-row:1}.list td.r,.list td.per{grid-column:1/-1;text-align:left}
@@ -172,6 +172,9 @@ nav{top:auto;right:0;width:auto;flex-direction:row;padding:6px 10px calc(6px + e
     <button data-tab="ringkasan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Ringkasan</button>
     <button data-tab="klien"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.800a3.500 3.500 0 010 6.400M18 14.500c2.100.800 3.500 2.700 3.500 5.500"/></svg>Klien</button>
     <button data-tab="kredensial"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.500" y="10.500" width="15" height="10" rx="2"/><path d="M8 10.500V7.500a4 4 0 018 0v3M12 14.500v2"/></svg>Kredensial</button>
+    <p>Tools</p>
+    <a href="https://ilonadigital.id/adsaanalyzer" target="_blank" rel="noopener" title="Buka Ads Profit Analyzer di tab baru"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 15l3.500-4 3 2.500L20 7M16 7h4v4"/></svg>Ads Profit Analyzer</a>
+    <a href="https://ilonadigital.id/testing-konten" target="_blank" rel="noopener" title="Buka Testing Konten di tab baru"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.800 18a2 2 0 001.700 3h11a2 2 0 001.700-3L14 9V3M7.500 14.500h9"/></svg>Testing Konten</a>
   </nav>
   <main id="view"></main>
 </div>
