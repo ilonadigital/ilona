@@ -71,6 +71,10 @@ td.win{background:#1d4a27}td.pot{background:#4b3c14}td.lose{background:#4a2425}
 .stop li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) 124px;gap:6px 28px;padding:16px 0;border-top:1px solid var(--line);align-items:start}.stop li:last-child{border-bottom:1px solid var(--line)}
 .stop .nm{font-weight:700;overflow-wrap:anywhere}.stop button.nm{border:0;background:none;padding:0;text-align:left;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--edge)}.stop button.nm:hover{text-decoration-color:var(--paper)}
 .stop .do{display:block;margin-top:3px;font-size:14px;font-weight:650;color:var(--lose)}.stop .do.soft{color:var(--pot)}.stop p{font-size:15px}.stop .fig{text-align:right;font-size:14px;color:var(--muted)}.stop .fig b{display:block;font-size:16px;color:var(--paper)}
+.learn>li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:14px 40px;padding:22px 0;border-top:1px solid var(--line)}.learn>li:last-child{border-bottom:1px solid var(--line)}
+.learn h3{font-size:17px;overflow-wrap:anywhere}.learn .nm{color:var(--muted);font-size:14px;font-weight:650;margin-bottom:4px}.learn .body{display:grid;gap:12px;align-content:start;font-size:15px}
+.learn .test{padding-left:20px;list-style:disc;display:grid;gap:5px;margin-top:4px}
+.vs{width:100%;border-collapse:collapse;font-size:14px}.vs th,.vs td{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--line);vertical-align:top;font-weight:500}.vs thead th{font-weight:700;overflow-wrap:anywhere}.vs tbody th{color:var(--muted);width:30%}.vs td{font-variant-numeric:tabular-nums}.vs td.up{color:#6fdc84;font-weight:700}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:44px}
 .tb{width:100%;border-collapse:collapse;font-size:15px}.tb th{font-size:13px;font-weight:650;color:var(--muted);text-align:left;padding:0 14px 9px 0;border-bottom:1px solid var(--line);white-space:nowrap}
 .tb td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:middle}.tb .r{text-align:right}.tb th:last-child,.tb td:last-child{padding-right:0}
@@ -91,7 +95,8 @@ dialog::backdrop{background:#000000b0}
 .note{background:var(--raise);border-radius:12px;padding:12px 15px;font-size:15px}
 .derive{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--muted)}.derive b{color:var(--paper);font-variant-numeric:tabular-nums}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9;background:var(--paper);color:var(--ink);padding:11px 20px;border-radius:12px;font-weight:700;font-size:15px;max-width:calc(100vw - 32px)}
-@media(max-width:820px){.verdict,.two,.cols{grid-template-columns:minmax(0,1fr)}.two{gap:36px}}
+@media(min-width:821px){.tb.click th:first-child,.tb.click td:first-child{position:sticky;left:0;background:var(--bg);z-index:1}.tb.click tbody tr:hover td:first-child{background:var(--surface)}}
+@media(max-width:820px){.learn>li{grid-template-columns:minmax(0,1fr)}.verdict,.two,.cols{grid-template-columns:minmax(0,1fr)}.two{gap:36px}}
 @media(max-width:820px){.stop li{grid-template-columns:minmax(0,1fr) auto}.stop p{grid-column:1/-1;grid-row:2}}
 @media(max-width:560px){.row{flex-direction:column}header .t{display:none}header .wrap{gap:10px}header select.in{order:1;flex:1 0 100%;max-width:none}#projEdit,#projNew{order:2;flex:1}#logout{margin-left:auto}.g3{grid-template-columns:1fr 1fr}
 .mx th{min-width:132px}.mx tbody th,.mx .corner{min-width:96px;max-width:104px;font-size:13px;padding-right:6px}}
@@ -131,6 +136,7 @@ dialog::backdrop{background:#000000b0}
 var SB='https://lfckdhqhwcddehpnueqe.supabase.co',KEY='sb_publishable_nXffixWBrPOkPatR1mBEnw_P3KVYKsv',SKEY='kt-auth',PKEY='kt-proyek';
 var KONSEP=['Testimoni','Before-after','Edukasi','Demo produk','Showcase fitur','Behind the scene','Cerita founder','Skit','Listicle','Unboxing','Promo langsung'];
 var ANGLE=['Harga transparan','Takut salah pilih','Hemat waktu','Hasil cepat','Bukti kualitas','Gengsi','Bebas ribet','Garansi aman','Lengkap tapi murah'];
+var FORMAT=['Animasi','Talking head','UGC','Gambar','Carousel','Rekaman layar','Footage + voice over'],HOOK=['Pertanyaan','Pernyataan berani','Masalah','Hasil / bukti','Penasaran','Visual','Penawaran','Cerita','Tidak ada hook jelas'];
 var $=function(id){return document.getElementById(id)},main=$('main'),dlg=$('dlg');
 var S={projects:[],pid:null,items:[],pick:null,busy:'',err:'',files:[],script:'',url:'',showScript:false};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
@@ -196,13 +202,20 @@ var badge=function(s){return'<span class="st '+s+'"><svg viewBox="0 0 16 16" fil
 var ORD={win:0,pot:1,lose:2,wait:3,off:4};
 function group(p,key){var m={};S.items.forEach(function(i){var k=i[key]||'Belum dilabeli';(m[k]=m[k]||[]).push(i)});
   return Object.keys(m).map(function(k){var j=judge(p,m[k]);j.k=k;return j}).sort(function(x,y){return ORD[x.s]-ORD[y.s]||(x.ratio===y.ratio?0:x.ratio-y.ratio)||y.a.spend-x.a.spend||y.a.n-x.a.n})}
-var rate={hook:function(a){return div(a.play3s,a.impresi)},hold:function(a){return div(a.thruplay,a.play3s)},ctr:function(a){return div(a.klik,a.impresi)},cvr:function(a){return div(a.hasil,a.klik)}};
+var rate={hook:function(a){return a.play3s?div(a.play3s,a.impresi):null},hold:function(a){return div(a.thruplay,a.play3s)},ctr:function(a){return div(a.klik,a.impresi)},cvr:function(a){return div(a.hasil,a.klik)},cpm:function(a){return a.spend?div(a.spend*1000,a.impresi):null},cpc:function(a){return a.spend?div(a.spend,a.klik):null},aov:function(a){return div(a.omzet,a.hasil)}};
+/* rata-rata proyek, cuma dari konten yang angkanya ada (gambar tidak ikut menurunkan hook rate) */
+function avgOf(k,l){return rate[k](agg(l.filter(function(i){return rate[k](agg([i]))!=null})))}
+var avg=function(k){return avgOf(k,S.items)};
+/* format singkat: pilihan user dulu, kalau belum ada diambil dari kata yang paling awal muncul di analisa */
+var FX=[['Carousel',/carousel|slide/i],['Animasi',/motion|animasi|kartun|ilustrasi/i],['Talking head',/talking[ -]?head|bicara ke kamera/i],['Gambar',/foto|gambar|poster|statis|single image/i],['Rekaman layar',/rekam(an)? layar|screen ?record/i],['UGC',/ugc/i],['Footage + voice over',/footage|voice ?over|b-?roll/i]];
+function fmt(i){var h=i.analisa||{},t=String(h.format||''),b=null;if(h.format_label)return h.format_label;FX.forEach(function(f){var x=t.search(f[1]);if(x>=0&&(!b||x<b[0]))b=[x,f[0]]});return b?b[1]:t.split(/[,+(]| dengan /)[0].trim().slice(0,40)}
+var hk=function(i){return String((i.analisa||{}).tipe_hook||'')};
 
 /* ---------- stop produksi ----------
    Konsep/angle distop kalau minimal 2 kombinasinya sudah dinilai dan semuanya kalah. Kombinasi distop kalau kalah dan
    tidak ada satu pun kontennya yang bagus. Selain itu yang distop cuma kontennya. */
 function stops(p,ks,as,cells){
-  var L='Belum dilabeli',o=[],hit=[],good=function(x){return x.s==='win'||x.s==='pot'},all=agg(S.items);
+  var L='Belum dilabeli',o=[],hit=[],good=function(x){return x.s==='win'||x.s==='pot'};
   cells.forEach(function(c){c.rows=S.items.filter(function(i){return(i.konsep||L)===c.k1&&(i.angle||L)===c.k2});c.one=c.rows.map(function(i){var j=judge(p,[i]);j.i=i;return j});c.dead=c.s==='lose'&&!c.one.some(good)});
   function side(list,key,jenis,lain){list.forEach(function(g){
     var mine=cells.filter(function(c){return c[key]===g.k}),jd=mine.filter(function(c){return c.s!=='wait'&&c.s!=='off'});
@@ -212,13 +225,13 @@ function stops(p,ks,as,cells){
   cells.forEach(function(c){if(hit.indexOf(c)>=0)return;
     if(c.dead&&c.k1!==L&&c.k2!==L){var n=c.one.filter(function(j){return j.a.spend}).length;o.push({nm:c.k1+' + '+c.k2,cell:cells.indexOf(c),j:c,go:n>1?'Stop produksi':'Stop konten ini',soft:n<2,ket:n>1?'Kalah di '+n+' konten.':'Baru 1 konten, jadi belum tentu konsepnya yang salah.'})}
     else c.one.forEach(function(j){if(j.s==='lose')o.push({nm:j.i.judul||'Tanpa judul',id:j.i.id,j:j,go:'Stop konten ini',soft:true,ket:good(c)||c.one.some(good)?c.k1+' + '+c.k2+' masih bagus di konten lain, jadi cukup konten ini yang distop.':''})})});
-  o.forEach(function(x){x.why=[lewat(p,x.j),x.ket,sebab(p,x.j.a,all)].filter(Boolean).join(' ')});
+  o.forEach(function(x){x.why=[lewat(p,x.j),x.ket,sebab(p,x.j.a)].filter(Boolean).join(' ')});
   return o.sort(function(x,y){return!!x.soft-!!y.soft||y.j.a.spend-x.j.a.spend})}
 function lewat(p,j){if(!j.v)return p.kpi==='roas'?'Belum ada omzet sama sekali.':'Belum ada '+p.hasil_label+' sama sekali.';return p.kpi==='roas'?'ROAS cuma '+pc(1/j.ratio).replace(/,\d+/,'')+' dari target.':'Biayanya '+n1.format(Math.round(j.ratio*10)/10)+'x target.'}
 /* angka 0 dianggap belum diisi, jadi tidak dipakai buat menebak penyebab */
-function sebab(p,a,all){
+function sebab(p,a){
   if(!a.impresi||!a.klik)return'Isi impresi dan klik supaya penyebabnya kelihatan.';if(S.items.length<3)return'';
-  var low=function(k){var v=rate[k](a),m=rate[k](all);return v&&m&&v<=m*.85?' ('+pc(v)+', rata-rata '+pc(m)+')':''},x;
+  var low=function(k){var v=rate[k](a),m=avg(k);return v&&m&&v<=m*.85?' ('+pc(v)+', rata-rata '+pc(m)+')':''},x;
   if(x=low('hook'))return'Hook-nya lemah, orang keburu scroll'+x+'.';
   if(x=low('ctr'))return'Ditonton tapi sedikit yang klik'+x+'.';
   if((x=low('cvr'))||!a.hasil)return'Yang klik sedikit yang jadi '+(p.hasil_label||'hasil')+x+'. Cek juga landing page atau penawarannya, bisa jadi bukan kontennya yang salah.';
@@ -227,15 +240,76 @@ function stopSec(p,st){return'<section id="stopSec"><div style="margin-bottom:12
   var nm=x.id?'<button class="nm" data-open="'+x.id+'">'+esc(x.nm)+'</button>':x.cell!=null?'<button class="nm" data-pickc="'+x.cell+'">'+esc(x.nm)+'</button>':'<span class="nm">'+esc(x.nm)+'</span>';
   return'<li><div>'+nm+'<span class="do'+(x.soft?' soft':'')+'">'+x.go+'</span></div><p>'+esc(x.why)+'</p><div class="fig num"><b>'+(x.j.v?kpiVal(p,x.j.v):'0 '+esc(p.kpi==='roas'?'omzet':p.hasil_label))+'</b>Spend '+rpS(x.j.a.spend)+'</div></li>'}).join('')+'</ul>':'')+'</section>'}
 
+/* ---------- pelajaran ----------
+   Konsep + angle = pesan, format + hook = cara menyampaikan. ROAS = nilai per hasil x klik jadi hasil x CTR / biaya tayang
+   (biaya per hasil kebalikannya), jadi selisih dua kelompok bisa dipecah pas ke empat faktor ini. */
+function beda(p,la,lb){
+  var A,B,ful=function(l){return agg(l.filter(function(i){return +i.spend&&+i.impresi&&+i.klik}))};A=ful(la);B=ful(lb);if(!A.n||!B.n)return null;var H=p.hasil_label,o=[];
+  var f=[['cpm','tayangannya lebih murah','tayangannya lebih mahal',function(v){return rp(Math.round(v))+' per 1.000 tayang'}],['ctr','lebih banyak yang klik','lebih sedikit yang klik',function(v){return'CTR '+pc(v)}],['cvr','yang klik lebih banyak yang jadi '+H,'yang klik lebih sedikit yang jadi '+H,function(v){return pc(v)+' dari yang klik'}]];
+  if(p.kpi==='roas')f.push(['aov','nilai per '+H+' lebih besar','nilai per '+H+' lebih kecil',function(v){return rp(Math.round(v))+' per '+H}]);
+  f.forEach(function(x){var a=rate[x[0]](A),b=rate[x[0]](B);if(a==null||b==null||(!a&&!b))return;var g=x[0]==='cpm'?b/a:b?a/b:Infinity;o.push({k:x[0],g:g,up:x[1],dn:x[2],t:' ('+x[3](a)+', '})
+    o[o.length-1].t+='pembandingnya '+x[3](b).replace(/^CTR /,'').replace(/ (per|dari) .*/,'')+')'});
+  return o.sort(function(x,y){return y.g-x.g})}
+var satu=function(l){return l.filter(function(x,i){return x&&l.indexOf(x)===i})};
+function lessons(p,as,cells){
+  var L='Belum dilabeli',good=function(j){return j.s==='win'||j.s==='pot'},done=function(j){return good(j)||j.s==='lose'},H=esc(p.hasil_label);
+  var B=function(t){return'<b>'+esc(t)+'</b>'},all=[];cells.forEach(function(c){all=all.concat(c.one.filter(done))});
+  var top=all.slice().sort(function(x,y){return x.ratio-y.ratio})[0],used=as.map(function(a){return a.k}),baru=['Garansi aman','Bebas ribet','Takut salah pilih','Hemat waktu','Hasil cepat','Bukti kualitas'].concat(ANGLE).find(function(a){return used.indexOf(a)<0})||'angle lain';
+  var few=function(l){var n=l.map(function(a){return a.hasil});return n.some(function(x){return x<20})?'Datanya masih sedikit ('+n.map(function(x){return nf.format(x)}).join(' dan ')+' '+H+'), jadi anggap ini dugaan yang perlu dites lagi.':''};
+  return cells.filter(function(c){return c.k1!==L&&c.k2!==L}).map(function(c){
+    var one=c.one.filter(done);if(!one.length)return null;
+    var win=one.filter(good).sort(function(x,y){return x.ratio-y.ratio}),los=one.filter(function(j){return j.s==='lose'}),o={c:c,nm:c.k1+' + '+c.k2,t:[],test:[]};
+    if(win.length&&los.length){
+      var w=win[0],a=w.a,li=los.map(function(j){return j.i}),b=agg(li),d=beda(p,[w.i],li),fw=fmt(w.i),hw=hk(w.i),fl=satu(los.map(function(j){return fmt(j.i)})),hl=satu(los.map(function(j){return hk(j.i)}));
+      var fd=fw&&fl.length&&fl.indexOf(fw)<0,hd=hw&&hl.length&&hl.indexOf(hw)<0;
+      o.h='Pesannya bisa jalan, yang membedakan cara penyampaiannya';o.vs=[w,li,los.length,fw,fl,hw,hl];
+      if(d){var u=d.filter(function(x){return x.g>=1.15}),n=d.filter(function(x){return x.g<=.85});
+        if(u.length)o.t.push(B(w.i.judul||'Tanpa judul')+(w.s==='win'?' menang':' lebih bagus')+' terutama karena '+esc(u[0].up)+'.'+(u[1]?' Selain itu, '+esc(u[1].up)+'.':'')+(n.length?' Yang masih bisa diperbaiki '+esc({cpm:'biaya tayangnya',ctr:'CTR-nya',cvr:'jumlah klik yang jadi '+p.hasil_label,aov:'nilai per '+p.hasil_label}[n[n.length-1].k])+', karena di sini yang kalah malah lebih bagus.':''));
+        if(u.length&&u[0].k==='cpm')o.t.push('Biaya tayang juga dipengaruhi target audiens, jadi pastikan adset-nya sebanding.')}
+      else o.t.push('Isi impresi dan klik di semua kontennya supaya penyebabnya kelihatan.');
+      o.t.push([fd&&hd?'Format dan tipe hook-nya sama-sama beda, jadi belum pasti mana yang menentukan.':fd?'Tipe hook-nya sama, jadi formatnya yang paling mungkin menentukan.':hd?'Formatnya sama, jadi hook-nya yang paling mungkin menentukan.':'',few([a,b])].filter(Boolean).join(' '));
+      if(fd)o.test.push('Ambil hook '+(los[0].i.hook?'\u201c'+esc(String(los[0].i.hook).slice(0,90))+'\u201d':'dari konten yang kalah')+', buat dengan format '+B(fw)+'. Kalau ikut bagus, berarti formatnya yang bikin menang.');
+      o.test.push('Format '+B(fw||'pemenang')+' dan angle tetap, <b>hook diganti</b>. Ini mengetes hook.');
+      o.test.push('Format '+B(fw||'pemenang')+' dan konsep tetap, angle jadi '+B(baru)+'. Ini mengetes pesan.')}
+    else{
+      var ids=one.map(function(j){return j.i}),x=agg(ids),lain=all.filter(function(j){return ids.indexOf(j.i)<0}),e=lain.length?beda(p,ids,lain.map(function(j){return j.i})):null,ff=satu(ids.map(fmt)),kal=!win.length,kuat='';
+      if(e){var up=e.filter(function(q){return q.g>=1.15}),dn=e.filter(function(q){return q.g<=.85}).reverse(),m=kal?dn[0]:up[0];
+        if(m)o.t.push('Dibanding konten lain, '+(kal?'masalah utamanya: ':'kelebihan utamanya: ')+esc((kal?m.dn:m.up)+m.t)+'.');
+        var hx=avgOf('hook',ids),hy=avgOf('hook',lain.map(function(j){return j.i}));
+        if(kal&&hx&&hy&&hx>=hy*1.15){kuat='hook';o.t.push('Hook-nya masih bisa dipakai: hook rate '+pc(hx)+', konten lain '+pc(hy)+'.')}
+        else if(kal&&up[0])o.t.push('Yang masih bagus: '+esc(up[0].up+up[0].t)+'.')}
+      if(one.length<2){o.h=kal?'Baru 1 konten dan kalah, belum tentu pesannya yang salah':'Baru 1 konten, tapi arahnya bagus';
+        o.test.push(kal?'Kalau pesannya masih mau dicoba, buat 1 konten lagi dengan format selain '+B(ff[0]||'yang sekarang')+'. Kalah lagi berarti pesannya yang diganti.':'Buat 1 konten lagi dengan format '+B(ff[0]||'yang sama')+' dan hook baru, supaya yakin ini bukan kebetulan.')}
+      else if(kal){o.h='Kalah semua, jangan diulang apa adanya';
+        if(ff.length===1)o.t.push('Semuanya '+esc(ff[0])+', jadi belum kelihatan yang salah pesannya atau formatnya.');else if(ff.length)o.t.push('Sudah dicoba dengan format '+esc(ff.join(', '))+' dan tetap kalah, jadi kemungkinan besar pesannya yang kurang kena.');
+        var tf=top&&good(top)&&fmt(top.i);
+        o.test.push(kuat&&tf&&ff.indexOf(tf)<0?'Ambil hook-nya saja, buat dengan format '+B(tf)+' seperti konten terbaik di proyek ini.':'Ganti angle atau konsepnya, jangan cuma ganti hook.')}
+      else{o.h='Pesannya kuat, perbanyak';o.test.push('Buat variasi hook baru, konsep dan angle tetap.');if(ff.length===1)o.test.push('Coba format selain '+B(ff[0])+' dengan pesan yang sama.')}
+      var fw2=few([x]);if(fw2)o.t.push(fw2)}
+    return o}).filter(Boolean)}
+function learnSec(p,ls,ks,as){
+  var n=0;ls.forEach(function(x){n+=x.c.one.filter(function(j){return j.s!=='wait'&&j.s!=='off'}).length});
+  var sama=n>1&&(as.length===1?['angle',as[0].k]:ks.length===1?['konsep',ks[0].k]:null);
+  return'<section id="learnSec"><div style="margin-bottom:14px"><h2>Pelajaran</h2><p class="muted small">Konsep + angle itu pesannya, format + hook itu cara menyampaikannya. Tiap tes ubah satu hal saja supaya ketahuan mana yang berpengaruh.</p></div>'+
+  (sama&&ls.length?'<p class="note" style="margin-bottom:16px">Semua konten masih memakai '+sama[0]+' <b>'+esc(sama[1])+'</b>, jadi belum ketahuan '+sama[0]+' mana yang paling bagus.</p>':'')+
+  (ls.length?'<ul class="learn">'+ls.map(function(x){return'<li><div><p class="nm">'+esc(x.nm)+'</p><h3>'+x.h+'</h3></div><div class="body">'+(x.vs?vsTable(p,x.vs):'')+x.t.filter(Boolean).map(function(t){return'<p>'+t+'</p>'}).join('')+'<div><b>Tes berikutnya</b><ul class="test">'+x.test.map(function(t){return'<li>'+t+'</li>'}).join('')+'</ul></div></div></li>'}).join('')+'</ul>':'<p class="muted">Muncul setelah ada konten yang spend-nya lewat '+rp(+p.min_spend)+'.</p>')+'</section>'}
+function vsTable(p,v){var a=v[0].a,b=agg(v[1]),rpv=function(x){return x==null?'–':rp(Math.round(x))},kv=function(x){return p.kpi==='roas'?div(x.omzet,x.spend):div(x.spend,x.hasil)};
+  var R=[['Format',esc(v[3]||'–'),esc(v[4].join(', ')||'–')]];if(v[5]||v[6].length)R.push(['Tipe hook',esc(v[5]||'–'),esc(v[6].join(', ')||'–')]);
+  [['Hook rate','hook',pc],['Per 1.000 tayang','cpm',rpv],['CTR','ctr',pc],['Per klik','cpc',rpv],['Klik jadi '+p.hasil_label,'cvr',pc]].forEach(function(m){var x=rate[m[1]](a),y=avgOf(m[1],v[1]);if(x==null&&y==null)return;var c=m[1]==='cpm'||m[1]==='cpc',w=x==null||y==null?0:c?(x<=y*.85?1:x>=y*1.15?2:0):(x>=y*1.15?1:x<=y*.85?2:0);R.push([esc(m[0]),m[2](x),m[2](y),w])});
+  R.push([esc(kpiName(p)),kpiVal(p,kv(a)),kpiVal(p,kv(b)),1]);
+  return'<table class="vs"><thead><tr><td></td><th scope="col">'+esc(v[0].i.judul||'Tanpa judul')+'</th><th scope="col">'+(v[2]>1?v[2]+' konten yang kalah':'Yang kalah')+'</th></tr></thead><tbody>'+R.map(function(r){return'<tr><th scope="row">'+r[0]+'</th><td'+(r[3]===1?' class="up"':'')+'>'+r[1]+'</td><td'+(r[3]===2?' class="up"':'')+'>'+r[2]+'</td></tr>'}).join('')+'</tbody></table>'}
+
 /* ---------- tampilan ---------- */
 function verdict(p,ks,as,cells,st){
   var top=cells[0],li=[],h,sub;
-  var best=cells.filter(function(c){return c.s==='win'})[0];
+  var best=cells.filter(function(c){return c.s==='win'})[0],solos=[];cells.forEach(function(c){solos=solos.concat(c.one.filter(function(j){return j.s==='win'}))});var solo=solos.sort(function(x,y){return x.ratio-y.ratio})[0];
   if(best){h=esc(best.k1)+' + '+esc(best.k2)+' lagi winning';sub=kpiName(p)+' '+kpiVal(p,best.v)+', target '+kpiVal(p,+p.target)+'. Dari '+best.a.n+' konten dan spend '+rp(best.a.spend)+'.'}
   else if(top&&top.s==='pot'){h='Belum ada winning, yang paling dekat '+esc(top.k1)+' + '+esc(top.k2);sub=kpiName(p)+' '+kpiVal(p,top.v)+', target '+kpiVal(p,+p.target)+(top.ratio<=1?'. Hasilnya baru '+nf.format(top.a.hasil)+', butuh minimal 3.':'.')}
+  else if(solo){h='1 konten winning, tapi kombinasinya belum';if(solos.length>1)h=solos.length+' konten winning, tapi kombinasinya belum';sub=esc(solo.i.judul||'Tanpa judul')+' '+kpiName(p)+' '+kpiVal(p,solo.v)+', target '+kpiVal(p,+p.target)+'. Konten lain dengan konsep dan angle yang sama masih menarik hasilnya turun.'}
   else if(cells.some(function(c){return c.s==='lose'})){h='Belum ada kombinasi yang tembus target';sub='Semua yang datanya cukup masih di luar target '+kpiVal(p,+p.target)+'.'}
   else{h='Datanya belum cukup buat nentuin pemenang';sub='Status baru keluar setelah spend tiap kombinasi mencapai '+rp(+p.min_spend)+'.'}
   if(best){li.push('Bikin variasi hook baru untuk <b>'+esc(best.k1)+' + '+esc(best.k2)+'</b>, konsep dan angle-nya tetap.');if(best.a.n===1)li.push('Pemenangnya baru dari 1 konten. Tes 1–2 konten lagi dengan kombinasi yang sama supaya yakin bukan kebetulan.')}
+  if(!best&&solo)li.push('Bikin variasi dari <b>'+esc(solo.i.judul||'Tanpa judul')+'</b>, ubah satu hal saja. Pilihan tesnya ada di <b>Pelajaran</b>.');
   var ok=function(g){return g.s==='win'||g.s==='pot'},k=ks.filter(ok),a=as.filter(ok),done=false;
   k.forEach(function(x){a.forEach(function(y){if(!done&&!cells.some(function(c){return c.k1===x.k&&c.k2===y.k})){done=true;li.push('Coba kombinasi yang belum dites: <b>'+esc(x.k)+' + '+esc(y.k)+'</b>. Keduanya sudah bagus di kombinasi lain.')}})});
   var hard=st.filter(function(x){return!x.soft});if(hard.length)li.push('Jangan produksi lagi: '+hard.slice(0,3).map(function(x){return'<b>'+esc(x.nm)+'</b>'}).join(', ')+(hard.length>3?', dan '+(hard.length-3)+' lainnya':'')+'.');
@@ -262,13 +336,14 @@ function render(){
     var st=stops(p,ks,as,cells);h+=verdict(p,ks,as,cells,st);
     h+='<section><div class="sec-h"><div><h2>Konsep × angle</h2><p class="muted small">Angka besar = '+esc(kpiName(p).toLowerCase().replace('roas','ROAS'))+'. Target '+kpiVal(p,+p.target)+', dinilai setelah spend '+rp(+p.min_spend)+'.</p></div><div class="legend">'+['win','pot','lose','wait'].map(badge).join('')+'</div></div><div class="scroll"><table class="mx"><thead><tr><td class="corner" style="background:var(--bg)"></td>'+as.map(function(a){return'<th scope="col">'+esc(a.k)+'</th>'}).join('')+'</tr></thead><tbody>'+
       ks.map(function(k){return'<tr><th scope="row">'+esc(k.k)+'</th>'+as.map(function(a){var c=cells.find(function(c){return c.k1===k.k&&c.k2===a.k});if(!c)return'<td class="none">Belum dites</td>';var on=S.pick&&S.pick[0]===k.k&&S.pick[1]===a.k;
-        return'<td class="'+c.s+'"><button class="cell" data-c="'+cells.indexOf(c)+'" aria-pressed="'+!!on+'"><b>'+kpiVal(p,c.v)+'</b>'+badge(c.s)+'<small>'+c.a.n+' konten'+(c.a.spend?', '+rpS(c.a.spend):'')+'</small></button></td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div></section>';
+        return'<td class="'+c.s+'"><button class="cell" data-c="'+cells.indexOf(c)+'" aria-pressed="'+!!on+'"><b>'+kpiVal(p,c.v)+'</b>'+badge(c.s)+'<small>'+c.a.n+' konten'+(c.a.spend?', '+rpS(c.a.spend):'')+(c.s!=='win'&&c.one.some(function(j){return j.s==='win'})?'<br>'+c.one.filter(function(j){return j.s==='win'}).length+' konten winning':'')+'</small></button></td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div></section>';
+    h+=learnSec(p,lessons(p,as,cells),ks,as);
     h+=stopSec(p,st);
     h+='<div class="two">'+rank(p,'Konsep terbaik',ks)+rank(p,'Angle terbaik',as)+'</div>';
-    var rows=S.items.filter(function(i){return!S.pick||((i.konsep||'Belum dilabeli')===S.pick[0]&&(i.angle||'Belum dilabeli')===S.pick[1])}),all=agg(S.items);
-    var mark=function(k,a){var v=rate[k](a),m=rate[k](all);return'<td class="r num'+(S.items.length>2&&v!=null&&m?(v>=m*1.15?' good':v<=m*.85?' bad':''):'')+'">'+pc(v)+'</td>'};
-    h+='<section id="listSec"><div class="sec-h"><div><h2>'+(S.pick?esc(S.pick[0])+' + '+esc(S.pick[1]):'Semua konten')+'</h2><p class="muted small">Hijau dan merah: minimal 15% di atas atau di bawah rata-rata proyek ini.</p></div>'+(S.pick?'<button class="mini" id="unpick">Tampilkan semua</button>':'')+'</div><div class="scroll"><table class="tb click"><thead><tr><th>Konten</th><th>Konsep + angle</th><th class="r">Spend</th><th class="r">Hook rate</th><th class="r">Hold rate</th><th class="r">CTR</th><th class="r">'+esc(kpiName(p))+'</th><th>Status</th></tr></thead><tbody>'+
-      rows.map(function(i){var j=judge(p,[i]);return'<tr data-id="'+i.id+'"><td><div class="who">'+(i.cover?'<img alt="" src="'+esc(i.cover)+'">':'<i></i>')+'<div><button>'+esc(i.judul||'Tanpa judul')+'</button><small>'+esc(i.platform||'Upload')+'</small></div></div></td><td>'+esc(i.konsep||'–')+'<br><span class="muted">'+esc(i.angle||'–')+'</span></td><td class="r num">'+(+i.spend?rpS(+i.spend):'–')+'</td>'+mark('hook',j.a)+mark('hold',j.a)+mark('ctr',j.a)+'<td class="r num"><b>'+kpiVal(p,j.v)+'</b></td><td>'+badge(j.s)+'</td></tr>'}).join('')+'</tbody></table></div></section>'}
+    var rows=S.items.filter(function(i){return!S.pick||((i.konsep||'Belum dilabeli')===S.pick[0]&&(i.angle||'Belum dilabeli')===S.pick[1])});
+    var mark=function(k,a){var v=rate[k](a),m=avg(k),c=k==='cpm'||k==='cpc',q=v!=null&&m?v/m:1;return'<td class="r num'+(S.items.length>2?((c?q<=.85:q>=1.15)?' good':(c?q>=1.15:q<=.85)?' bad':''):'')+'">'+(c?(v==null?'–':rp(Math.round(v))):pc(v))+'</td>'};
+    h+='<section id="listSec"><div class="sec-h"><div><h2>'+(S.pick?esc(S.pick[0])+' + '+esc(S.pick[1]):'Semua konten')+'</h2><p class="muted small">Hijau dan merah: minimal 15% lebih bagus atau lebih jelek dari rata-rata proyek ini.</p></div>'+(S.pick?'<button class="mini" id="unpick">Tampilkan semua</button>':'')+'</div><div class="scroll"><table class="tb click"><thead><tr><th>Konten</th><th>Konsep + angle</th><th>Format</th><th class="r">'+esc(kpiName(p))+'</th><th>Status</th><th class="r">Spend</th><th class="r">Per 1.000 tayang</th><th class="r">Per klik</th><th class="r">Hook rate</th><th class="r">Hold rate</th><th class="r">CTR</th><th class="r">Klik jadi '+esc(p.hasil_label)+'</th></tr></thead><tbody>'+
+      rows.map(function(i){var j=judge(p,[i]);return'<tr data-id="'+i.id+'"><td><div class="who">'+(i.cover?'<img alt="" src="'+esc(i.cover)+'">':'<i></i>')+'<div><button>'+esc(i.judul||'Tanpa judul')+'</button><small>'+esc(i.platform||'Upload')+'</small></div></div></td><td>'+esc(i.konsep||'–')+'<br><span class="muted">'+esc(i.angle||'–')+'</span></td><td>'+esc(fmt(i)||'–')+'</td><td class="r num"><b>'+kpiVal(p,j.v)+'</b></td><td>'+badge(j.s)+'</td><td class="r num">'+(+i.spend?rpS(+i.spend):'–')+'</td>'+mark('cpm',j.a)+mark('cpc',j.a)+mark('hook',j.a)+mark('hold',j.a)+mark('ctr',j.a)+mark('cvr',j.a)+'</tr>'}).join('')+'</tbody></table></div></section>'}
   main.innerHTML=h;wire(cells)}
 
 function wire(cells){
@@ -329,6 +404,7 @@ async function run(){
 /* ---------- dialog ---------- */
 function open(html,sm){dlg.className=sm?'sm':'';dlg.innerHTML=html;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 function sure(b,go){b.onclick=async function(){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=b.dataset.sure;return}b.disabled=true;try{await go()}catch(e){b.disabled=false;toast(e.message)}}}
+var lain=function(get,base){return satu(S.items.map(get).concat(base))};
 /* dropdown + opsi tulis sendiri; nilai akhirnya selalu ada di input bernama */
 function pick(name,opts,val,max,ph){val=val||'';if(val&&opts.indexOf(val)<0)opts=[val].concat(opts);
   return'<select class="in" data-pick="'+name+'">'+(val?'':'<option value="" selected>Pilih dulu</option>')+opts.map(function(o){return'<option value="'+esc(o)+'"'+(o===val?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'<option value="*">Tulis sendiri…</option></select><input class="in" name="'+name+'" maxlength="'+max+'" placeholder="'+ph+'" aria-label="'+ph+'" value="'+esc(val)+'" hidden>'}
@@ -354,22 +430,23 @@ function projDlg(p){var x=p||{nama:'',konteks:'',kpi:'cpr',hasil_label:'lead',ta
 
 function itemDlg(it,manual){var p=P(),h=it.analisa||{},M=[['spend','Spend (Rp)'],['impresi','Impresi'],['play3s','Putar 3 detik'],['thruplay','ThruPlay'],['klik','Klik link'],['hasil','Jumlah '+p.hasil_label]];if(p.kpi==='roas')M.push(['omzet','Omzet (Rp)']);
   var li=function(a,t){return Array.isArray(a)&&a.length?'<'+t+'>'+a.map(function(x){return'<li>'+esc(x)+'</li>'}).join('')+'</'+t+'>':''};
-  var D=[['Kenapa konsepnya ini',esc(h.alasan_konsep)],['Kenapa angle-nya ini',esc(h.alasan_angle)],['Tipe hook',esc(h.tipe_hook)],['Format',esc(h.format)],['Pesan utama',esc(h.pesan_utama)],['Target audiens',esc(h.target_audiens)+(h.tahap?' ('+esc(h.tahap.toLowerCase())+')':'')],['CTA',esc(h.cta)],['Alur',li(h.alur,'ol')],['Yang kuat',li(h.kekuatan,'ul')],['Yang lemah',li(h.kelemahan,'ul')],['Ide tes berikutnya',li(h.ide_variasi,'ul')],['Catatan',esc(h.catatan)]].filter(function(d){return d[1]});
+  var D=[['Kenapa konsepnya ini',esc(h.alasan_konsep)],['Kenapa angle-nya ini',esc(h.alasan_angle)],['Detail format',esc(h.format)],['Pesan utama',esc(h.pesan_utama)],['Target audiens',esc(h.target_audiens)+(h.tahap?' ('+esc(h.tahap.toLowerCase())+')':'')],['CTA',esc(h.cta)],['Alur',li(h.alur,'ol')],['Yang kuat',li(h.kekuatan,'ul')],['Yang lemah',li(h.kelemahan,'ul')],['Ide tes berikutnya',li(h.ide_variasi,'ul')],['Catatan',esc(h.catatan)]].filter(function(d){return d[1]});
   var st=h.stats||{},pub=[['views','tayangan'],['likes','suka'],['comments','komentar'],['shares','dibagikan']].filter(function(s){return st[s[0]]>0}).map(function(s){return nf.format(st[s[0]])+' '+s[1]}).join(', ');
   open('<form class="dlg" id="cf"><div class="dlg-h"><h2>'+esc(it.judul)+'</h2><button class="mini" type="button" data-x>Tutup</button></div>'+
   (manual?'<p class="note"><b>Analisa otomatis belum jalan.</b> '+esc(manual)+' Kontennya tetap tersimpan, isi konsep dan angle secara manual dulu.</p>':'')+
-  '<div class="cols"><div class="stack"><div class="g2"><label>Konsep'+pick('konsep',uniq('konsep',KONSEP),it.konsep,80,'Nama konsep')+'</label><label>Angle'+pick('angle',uniq('angle',ANGLE),it.angle,80,'Nama angle')+'</label></div>'+
+  '<div class="cols"><div class="stack"><div class="g2"><label>Konsep'+pick('konsep',uniq('konsep',KONSEP),it.konsep,80,'Nama konsep')+'</label><label>Angle'+pick('angle',uniq('angle',ANGLE),it.angle,80,'Nama angle')+'</label><label>Format'+pick('format',lain(fmt,FORMAT),fmt(it),40,'Nama format')+'</label><label>Tipe hook'+pick('tipe',lain(hk,HOOK),hk(it),40,'Tipe hook')+'</label></div>'+
   '<label>Hook<textarea class="in" name="hook" maxlength="500" style="min-height:64px">'+esc(it.hook)+'</textarea></label><label>Nama konten<input class="in" name="judul" maxlength="160" value="'+esc(it.judul)+'"></label>'+
   '<div><h3 style="margin:6px 0 12px">Angka dari Ads Manager</h3><div class="g3">'+M.map(function(m){return'<label>'+esc(m[1])+'<input class="in num" name="'+m[0]+'" inputmode="numeric" data-n value="'+(+it[m[0]]?nf.format(it[m[0]]):'')+'"></label>'}).join('')+'</div></div><div class="derive" id="dv"></div></div>'+
   '<div class="stack"><div class="src">'+(it.cover?'<img alt="Cover konten" src="'+esc(it.cover)+'">':'')+'<div class="stack" style="gap:6px"><span class="small muted">'+esc(it.platform)+(h.author?', @'+esc(h.author):'')+(pub?'<br>'+pub:'')+'</span>'+(it.caption?'<p>'+esc(it.caption)+'</p>':'')+(/^https:\/\//.test(it.url)?'<a class="small" target="_blank" rel="noopener noreferrer" href="'+esc(it.url)+'">Buka konten</a>':'')+'</div></div>'+
   (D.length?'<dl class="an">'+D.map(function(d){return'<dt>'+d[0]+'</dt><dd>'+d[1]+'</dd>'}).join('')+'</dl>':'')+(h.sumber&&h.konsep?'<p class="small muted">Dianalisa dari '+esc(h.sumber)+'. Keyakinan: '+esc((h.keyakinan||'').toLowerCase())+'.</p>':'')+'</div></div>'+
   '<p class="err" id="ce" role="alert" hidden></p><div class="foot"><button class="btn danger" type="button" id="cd" data-sure="Klik lagi untuk hapus">Hapus konten</button><button class="btn main">Simpan</button></div></form>');
   var f=$('cf');money(f);picks(f);var vals=function(){var o={};M.forEach(function(m){o[m[0]]=toN(f[m[0]].value)});return o};
-  function dv(){var j=judge(p,[vals()]),a=j.a;$('dv').innerHTML=badge(j.s)+[['Hook rate',pc(rate.hook(a))],['Hold rate',pc(rate.hold(a))],['CTR',pc(rate.ctr(a))],['Klik jadi hasil',pc(rate.cvr(a))],[esc(kpiName(p)),kpiVal(p,j.v)]].map(function(x){return'<span>'+x[0]+' <b>'+x[1]+'</b></span>'}).join('')}dv();f.addEventListener('input',dv);
+  function dv(){var j=judge(p,[vals()]),a=j.a;$('dv').innerHTML=badge(j.s)+[['Hook rate',pc(rate.hook(a))],['Hold rate',pc(rate.hold(a))],['CTR',pc(rate.ctr(a))],['Klik jadi hasil',pc(rate.cvr(a))],['Per 1.000 tayang',rate.cpm(a)==null?'–':rp(Math.round(rate.cpm(a)))],['Per klik',rate.cpc(a)==null?'–':rp(Math.round(rate.cpc(a)))],[esc(kpiName(p)),kpiVal(p,j.v)]].map(function(x){return'<span>'+x[0]+' <b>'+x[1]+'</b></span>'}).join('')}dv();f.addEventListener('input',dv);
   f.querySelector('[data-x]').onclick=function(){dlg.close()};
   f.onsubmit=async function(e){e.preventDefault();var s=f.querySelector('.main'),m=$('ce'),v=vals();m.hidden=true;
     if(v.impresi&&(v.play3s>v.impresi||v.klik>v.impresi)||v.play3s&&v.thruplay>v.play3s*1.5){m.textContent='Ada angka yang kebalik: putar 3 detik dan klik tidak mungkin lebih besar dari impresi.';if(v.thruplay>v.play3s*1.5)m.textContent='ThruPlay jauh lebih besar dari putar 3 detik. Cek lagi angkanya.';m.hidden=false;return}
-    s.disabled=true;var b=Object.assign(v,{konsep:same(f.konsep.value,uniq('konsep',KONSEP)),angle:same(f.angle.value,uniq('angle',ANGLE)),hook:f.hook.value.trim(),judul:f.judul.value.trim()||'Tanpa judul'});
+    s.disabled=true;var b=Object.assign(v,{konsep:same(f.konsep.value,uniq('konsep',KONSEP)),angle:same(f.angle.value,uniq('angle',ANGLE)),hook:f.hook.value.trim(),judul:f.judul.value.trim()||'Tanpa judul'}),fv=f.format.value.trim(),tv=f.tipe.value.trim();
+    if(fv!==fmt(it)||tv!==hk(it))b.analisa=Object.assign({},it.analisa,{format_label:fv,tipe_hook:tv});
     try{Object.assign(it,await db.set('kt_contents',it.id,b));dlg.close();S.pick=null;render();toast('Tersimpan, metrik sudah diperbarui.')}catch(x){m.textContent=x.message;m.hidden=false;s.disabled=false}};
   sure($('cd'),async function(){await db.del('kt_contents',it.id);S.items=S.items.filter(function(q){return q!==it});dlg.close();render();toast('Konten dihapus.')})}
 
@@ -379,4 +456,4 @@ if(ses)start();else $('gate').hidden=false;
 </body>
 </html>
 
-<!-- versi 2026-12-27c -->
+<!-- versi 2026-12-27d -->
