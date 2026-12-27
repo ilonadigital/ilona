@@ -68,6 +68,9 @@ td.win{background:#1d4a27}td.pot{background:#4b3c14}td.lose{background:#4a2425}
 .cell .st{font-size:13px;color:var(--paper)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px}
 
+.stop li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) 124px;gap:6px 28px;padding:16px 0;border-top:1px solid var(--line);align-items:start}.stop li:last-child{border-bottom:1px solid var(--line)}
+.stop .nm{font-weight:700;overflow-wrap:anywhere}.stop button.nm{border:0;background:none;padding:0;text-align:left;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--edge)}.stop button.nm:hover{text-decoration-color:var(--paper)}
+.stop .do{display:block;margin-top:3px;font-size:14px;font-weight:650;color:var(--lose)}.stop .do.soft{color:var(--pot)}.stop p{font-size:15px}.stop .fig{text-align:right;font-size:14px;color:var(--muted)}.stop .fig b{display:block;font-size:16px;color:var(--paper)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:44px}
 .tb{width:100%;border-collapse:collapse;font-size:15px}.tb th{font-size:13px;font-weight:650;color:var(--muted);text-align:left;padding:0 14px 9px 0;border-bottom:1px solid var(--line);white-space:nowrap}
 .tb td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:middle}.tb .r{text-align:right}.tb th:last-child,.tb td:last-child{padding-right:0}
@@ -89,6 +92,7 @@ dialog::backdrop{background:#000000b0}
 .derive{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--muted)}.derive b{color:var(--paper);font-variant-numeric:tabular-nums}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9;background:var(--paper);color:var(--ink);padding:11px 20px;border-radius:12px;font-weight:700;font-size:15px;max-width:calc(100vw - 32px)}
 @media(max-width:820px){.verdict,.two,.cols{grid-template-columns:minmax(0,1fr)}.two{gap:36px}}
+@media(max-width:820px){.stop li{grid-template-columns:minmax(0,1fr) auto}.stop p{grid-column:1/-1;grid-row:2}}
 @media(max-width:560px){.row{flex-direction:column}header .t{display:none}header .wrap{gap:10px}header select.in{order:1;flex:1 0 100%;max-width:none}#projEdit,#projNew{order:2;flex:1}#logout{margin-left:auto}.g3{grid-template-columns:1fr 1fr}
 .mx th{min-width:132px}.mx tbody th,.mx .corner{min-width:96px;max-width:104px;font-size:13px;padding-right:6px}}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
@@ -194,8 +198,37 @@ function group(p,key){var m={};S.items.forEach(function(i){var k=i[key]||'Belum 
   return Object.keys(m).map(function(k){var j=judge(p,m[k]);j.k=k;return j}).sort(function(x,y){return ORD[x.s]-ORD[y.s]||(x.ratio===y.ratio?0:x.ratio-y.ratio)||y.a.spend-x.a.spend||y.a.n-x.a.n})}
 var rate={hook:function(a){return div(a.play3s,a.impresi)},hold:function(a){return div(a.thruplay,a.play3s)},ctr:function(a){return div(a.klik,a.impresi)},cvr:function(a){return div(a.hasil,a.klik)}};
 
+/* ---------- stop produksi ----------
+   Konsep/angle distop kalau minimal 2 kombinasinya sudah dinilai dan semuanya kalah. Kombinasi distop kalau kalah dan
+   tidak ada satu pun kontennya yang bagus. Selain itu yang distop cuma kontennya. */
+function stops(p,ks,as,cells){
+  var L='Belum dilabeli',o=[],hit=[],good=function(x){return x.s==='win'||x.s==='pot'},all=agg(S.items);
+  cells.forEach(function(c){c.rows=S.items.filter(function(i){return(i.konsep||L)===c.k1&&(i.angle||L)===c.k2});c.one=c.rows.map(function(i){var j=judge(p,[i]);j.i=i;return j});c.dead=c.s==='lose'&&!c.one.some(good)});
+  function side(list,key,jenis,lain){list.forEach(function(g){
+    var mine=cells.filter(function(c){return c[key]===g.k}),jd=mine.filter(function(c){return c.s!=='wait'&&c.s!=='off'});
+    if(g.k===L||g.s!=='lose'||jd.length<2||!jd.every(function(c){return c.dead})||mine.some(function(c){return c.one.some(good)})||jd.every(function(c){return hit.indexOf(c)>=0}))return;
+    hit=hit.concat(jd);o.push({nm:jenis+' '+g.k,j:g,go:'Stop produksi',ket:'Kalah di '+jd.length+' '+lain+' berbeda.'})})}
+  side(ks,'k1','Konsep','angle');side(as,'k2','Angle','konsep');
+  cells.forEach(function(c){if(hit.indexOf(c)>=0)return;
+    if(c.dead&&c.k1!==L&&c.k2!==L){var n=c.one.filter(function(j){return j.a.spend}).length;o.push({nm:c.k1+' + '+c.k2,cell:cells.indexOf(c),j:c,go:n>1?'Stop produksi':'Stop konten ini',soft:n<2,ket:n>1?'Kalah di '+n+' konten.':'Baru 1 konten, jadi belum tentu konsepnya yang salah.'})}
+    else c.one.forEach(function(j){if(j.s==='lose')o.push({nm:j.i.judul||'Tanpa judul',id:j.i.id,j:j,go:'Stop konten ini',soft:true,ket:good(c)||c.one.some(good)?c.k1+' + '+c.k2+' masih bagus di konten lain, jadi cukup konten ini yang distop.':''})})});
+  o.forEach(function(x){x.why=[lewat(p,x.j),x.ket,sebab(p,x.j.a,all)].filter(Boolean).join(' ')});
+  return o.sort(function(x,y){return!!x.soft-!!y.soft||y.j.a.spend-x.j.a.spend})}
+function lewat(p,j){if(!j.v)return p.kpi==='roas'?'Belum ada omzet sama sekali.':'Belum ada '+p.hasil_label+' sama sekali.';return p.kpi==='roas'?'ROAS cuma '+pc(1/j.ratio).replace(/,\d+/,'')+' dari target.':'Biayanya '+n1.format(Math.round(j.ratio*10)/10)+'x target.'}
+/* angka 0 dianggap belum diisi, jadi tidak dipakai buat menebak penyebab */
+function sebab(p,a,all){
+  if(!a.impresi||!a.klik)return'Isi impresi dan klik supaya penyebabnya kelihatan.';if(S.items.length<3)return'';
+  var low=function(k){var v=rate[k](a),m=rate[k](all);return v&&m&&v<=m*.85?' ('+pc(v)+', rata-rata '+pc(m)+')':''},x;
+  if(x=low('hook'))return'Hook-nya lemah, orang keburu scroll'+x+'.';
+  if(x=low('ctr'))return'Ditonton tapi sedikit yang klik'+x+'.';
+  if((x=low('cvr'))||!a.hasil)return'Yang klik sedikit yang jadi '+(p.hasil_label||'hasil')+x+'. Cek juga landing page atau penawarannya, bisa jadi bukan kontennya yang salah.';
+  return''}
+function stopSec(p,st){return'<section id="stopSec"><div style="margin-bottom:12px"><h2>Tidak perlu diproduksi lagi</h2><p class="muted small">'+(st.length?'Spend-nya sudah lewat '+rp(+p.min_spend)+', tapi hasilnya masih jauh dari target '+kpiVal(p,+p.target)+'.':'Belum ada. Konten masuk ke sini otomatis kalau spend-nya sudah lewat '+rp(+p.min_spend)+' dan hasilnya masih jauh dari target.')+'</p></div>'+(st.length?'<ul class="stop">'+st.map(function(x){
+  var nm=x.id?'<button class="nm" data-open="'+x.id+'">'+esc(x.nm)+'</button>':x.cell!=null?'<button class="nm" data-pickc="'+x.cell+'">'+esc(x.nm)+'</button>':'<span class="nm">'+esc(x.nm)+'</span>';
+  return'<li><div>'+nm+'<span class="do'+(x.soft?' soft':'')+'">'+x.go+'</span></div><p>'+esc(x.why)+'</p><div class="fig num"><b>'+(x.j.v?kpiVal(p,x.j.v):'0 '+esc(p.kpi==='roas'?'omzet':p.hasil_label))+'</b>Spend '+rpS(x.j.a.spend)+'</div></li>'}).join('')+'</ul>':'')+'</section>'}
+
 /* ---------- tampilan ---------- */
-function verdict(p,ks,as,cells){
+function verdict(p,ks,as,cells,st){
   var top=cells[0],li=[],h,sub;
   var best=cells.filter(function(c){return c.s==='win'})[0];
   if(best){h=esc(best.k1)+' + '+esc(best.k2)+' lagi winning';sub=kpiName(p)+' '+kpiVal(p,best.v)+', target '+kpiVal(p,+p.target)+'. Dari '+best.a.n+' konten dan spend '+rp(best.a.spend)+'.'}
@@ -205,7 +238,8 @@ function verdict(p,ks,as,cells){
   if(best){li.push('Bikin variasi hook baru untuk <b>'+esc(best.k1)+' + '+esc(best.k2)+'</b>, konsep dan angle-nya tetap.');if(best.a.n===1)li.push('Pemenangnya baru dari 1 konten. Tes 1–2 konten lagi dengan kombinasi yang sama supaya yakin bukan kebetulan.')}
   var ok=function(g){return g.s==='win'||g.s==='pot'},k=ks.filter(ok),a=as.filter(ok),done=false;
   k.forEach(function(x){a.forEach(function(y){if(!done&&!cells.some(function(c){return c.k1===x.k&&c.k2===y.k})){done=true;li.push('Coba kombinasi yang belum dites: <b>'+esc(x.k)+' + '+esc(y.k)+'</b>. Keduanya sudah bagus di kombinasi lain.')}})});
-  var lose=cells.filter(function(c){return c.s==='lose'});if(lose.length)li.push('Stop atau rombak: '+lose.slice(0,3).map(function(c){return'<b>'+esc(c.k1)+' + '+esc(c.k2)+'</b>'}).join(', ')+'.');
+  var hard=st.filter(function(x){return!x.soft});if(hard.length)li.push('Jangan produksi lagi: '+hard.slice(0,3).map(function(x){return'<b>'+esc(x.nm)+'</b>'}).join(', ')+(hard.length>3?', dan '+(hard.length-3)+' lainnya':'')+'.');
+  else if(st.length)li.push('Stop '+st.length+' konten yang tidak jalan. Alasannya ada di daftar <b>Tidak perlu diproduksi lagi</b>.');
   var off=S.items.filter(function(i){return!+i.spend}).length;if(off)li.push(off+' konten belum ada angkanya. Buka kontennya lalu isi dari Ads Manager.');
   if(!li.length)li.push('Terusin dulu sampai tiap kombinasi melewati spend '+rp(+p.min_spend)+'.');
   return'<section class="verdict"><div><h2 class="big">'+h+'</h2><p>'+sub+'</p></div><div><h3>Langkah berikutnya</h3><ul class="next">'+li.map(function(x){return'<li>'+x+'</li>'}).join('')+'</ul></div></section>'}
@@ -225,10 +259,11 @@ function render(){
     '<div id="prog" role="status"'+(S.busy?'':' hidden')+'><span class="spin"></span><span id="progT">'+esc(S.busy)+'</span></div>'+(S.err?'<p class="err" role="alert" style="margin-top:14px">'+esc(S.err)+'</p>':'')+'</section>';
   if(!S.items.length)h+='<div class="empty"><strong>Belum ada konten di '+esc(p.nama)+'</strong>Setelah link pertama dianalisa, konsep dan angle-nya langsung masuk ke tabel di sini. Tinggal isi angka dari Ads Manager.</div>';
   else{
-    h+=verdict(p,ks,as,cells);
+    var st=stops(p,ks,as,cells);h+=verdict(p,ks,as,cells,st);
     h+='<section><div class="sec-h"><div><h2>Konsep × angle</h2><p class="muted small">Angka besar = '+esc(kpiName(p).toLowerCase().replace('roas','ROAS'))+'. Target '+kpiVal(p,+p.target)+', dinilai setelah spend '+rp(+p.min_spend)+'.</p></div><div class="legend">'+['win','pot','lose','wait'].map(badge).join('')+'</div></div><div class="scroll"><table class="mx"><thead><tr><td class="corner" style="background:var(--bg)"></td>'+as.map(function(a){return'<th scope="col">'+esc(a.k)+'</th>'}).join('')+'</tr></thead><tbody>'+
       ks.map(function(k){return'<tr><th scope="row">'+esc(k.k)+'</th>'+as.map(function(a){var c=cells.find(function(c){return c.k1===k.k&&c.k2===a.k});if(!c)return'<td class="none">Belum dites</td>';var on=S.pick&&S.pick[0]===k.k&&S.pick[1]===a.k;
         return'<td class="'+c.s+'"><button class="cell" data-c="'+cells.indexOf(c)+'" aria-pressed="'+!!on+'"><b>'+kpiVal(p,c.v)+'</b>'+badge(c.s)+'<small>'+c.a.n+' konten'+(c.a.spend?', '+rpS(c.a.spend):'')+'</small></button></td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div></section>';
+    h+=stopSec(p,st);
     h+='<div class="two">'+rank(p,'Konsep terbaik',ks)+rank(p,'Angle terbaik',as)+'</div>';
     var rows=S.items.filter(function(i){return!S.pick||((i.konsep||'Belum dilabeli')===S.pick[0]&&(i.angle||'Belum dilabeli')===S.pick[1])}),all=agg(S.items);
     var mark=function(k,a){var v=rate[k](a),m=rate[k](all);return'<td class="r num'+(S.items.length>2&&v!=null&&m?(v>=m*1.15?' good':v<=m*.85?' bad':''):'')+'">'+pc(v)+'</td>'};
@@ -243,6 +278,8 @@ function wire(cells){
   var d=$('drop');d.ondragover=function(e){e.preventDefault();d.classList.add('over')};d.ondragleave=function(){d.classList.remove('over')};
   d.ondrop=function(e){e.preventDefault();d.classList.remove('over');if(e.dataTransfer.files.length)pickFiles(e.dataTransfer.files);else{var t=e.dataTransfer.getData('text');if(t){S.url=t.trim();render()}}};
   main.querySelectorAll('.cell').forEach(function(b){b.onclick=function(){var c=cells[b.dataset.c],same=S.pick&&S.pick[0]===c.k1&&S.pick[1]===c.k2;S.pick=same?null:[c.k1,c.k2];render();if(!same)$('listSec').scrollIntoView({block:'start',behavior:'smooth'})}});
+  main.querySelectorAll('[data-pickc]').forEach(function(b){b.onclick=function(){var c=cells[b.dataset.pickc];S.pick=[c.k1,c.k2];render();$('listSec').scrollIntoView({block:'start',behavior:'smooth'})}});
+  main.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){itemDlg(S.items.find(function(i){return i.id===b.dataset.open}))}});
   if($('unpick'))$('unpick').onclick=function(){S.pick=null;render()};
   main.querySelectorAll('tr[data-id]').forEach(function(r){r.onclick=function(){itemDlg(S.items.find(function(i){return i.id===r.dataset.id}))}})}
 function pickFiles(l){var a=[].filter.call(l,function(f){return/^(video|image)\//.test(f.type)});if(!a.length){S.err='File-nya harus video atau gambar.';S.files=[]}else{S.err='';S.files=a.slice(0,10)}render()}
@@ -342,4 +379,4 @@ if(ses)start();else $('gate').hidden=false;
 </body>
 </html>
 
-<!-- versi 2026-12-27b -->
+<!-- versi 2026-12-27c -->
