@@ -120,7 +120,6 @@ dialog::backdrop{background:#000000b0}
 
 <dialog id="dlg"></dialog>
 <input type="file" id="file" accept="video/*,image/*" multiple hidden>
-<datalist id="dlKonsep"></datalist><datalist id="dlAngle"></datalist>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -293,16 +292,20 @@ async function run(){
 /* ---------- dialog ---------- */
 function open(html,sm){dlg.className=sm?'sm':'';dlg.innerHTML=html;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 function sure(b,go){b.onclick=async function(){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=b.dataset.sure;return}b.disabled=true;try{await go()}catch(e){b.disabled=false;toast(e.message)}}}
+/* dropdown + opsi tulis sendiri; nilai akhirnya selalu ada di input bernama */
+function pick(name,opts,val,max,ph){val=val||'';if(val&&opts.indexOf(val)<0)opts=[val].concat(opts);
+  return'<select class="in" data-pick="'+name+'">'+(val?'':'<option value="" selected>Pilih dulu</option>')+opts.map(function(o){return'<option value="'+esc(o)+'"'+(o===val?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'<option value="*">Tulis sendiri…</option></select><input class="in" name="'+name+'" maxlength="'+max+'" placeholder="'+ph+'" aria-label="'+ph+'" value="'+esc(val)+'" hidden>'}
+function picks(root){root.querySelectorAll('[data-pick]').forEach(function(s){var i=root[s.dataset.pick];s.onchange=function(){var own=s.value==='*';i.hidden=!own;i.value=own?'':s.value;if(own)i.focus()}})}
 function money(root){root.querySelectorAll('[data-n]').forEach(function(i){i.addEventListener('input',function(){var v=toN(i.value);i.value=i.value.trim()?nf.format(v):''})})}
 
 function projDlg(p){var x=p||{nama:'',konteks:'',kpi:'cpr',hasil_label:'lead',target:'',min_spend:''};
   open('<form class="dlg" id="pf"><div class="dlg-h"><h2>'+(p?'Atur '+esc(p.nama):'Proyek baru')+'</h2><button class="mini" type="button" data-x>Tutup</button></div>'+
   '<label>Nama klien atau produk<input class="in" name="nama" maxlength="120" required value="'+esc(x.nama)+'"></label>'+
   '<label>Tentang produknya<textarea class="in" name="konteks" maxlength="4000" placeholder="Jual apa, ke siapa, harga berapa">'+esc(x.konteks)+'</textarea></label>'+
-  '<div class="g2"><label>Winning diukur dari<select class="in" name="kpi"><option value="cpr"'+(x.kpi==='cpr'?' selected':'')+'>Biaya per hasil</option><option value="roas"'+(x.kpi==='roas'?' selected':'')+'>ROAS</option></select></label><label>Hasilnya berupa<input class="in" name="hasil_label" list="dlHasil" maxlength="40" required value="'+esc(x.hasil_label)+'"><datalist id="dlHasil"><option>lead<option>chat<option>pembelian<option>registrasi</datalist></label></div>'+
+  '<div class="g2"><label>Winning diukur dari<select class="in" name="kpi"><option value="cpr"'+(x.kpi==='cpr'?' selected':'')+'>Biaya per hasil</option><option value="roas"'+(x.kpi==='roas'?' selected':'')+'>ROAS</option></select></label><label>Hasilnya berupa'+pick('hasil_label',['lead','chat','pembelian','registrasi'],x.hasil_label,40,'Misalnya: booking')+'</label></div>'+
   '<div class="g2"><label><span id="tl"></span><input class="in" name="target" inputmode="decimal" required value="'+(x.target?(x.kpi==='roas'?n1.format(x.target):nf.format(x.target)):'')+'"></label><label>Spend minimal sebelum dinilai (Rp)<input class="in" name="min_spend" inputmode="numeric" data-n required value="'+(x.min_spend?nf.format(x.min_spend):'')+'"></label></div><p class="hint" id="ph" style="margin-top:-8px"></p>'+
   '<p class="err" id="pe" role="alert" hidden></p><div class="foot">'+(p?'<button class="btn danger" type="button" id="pd" data-sure="Klik lagi: hapus proyek dan semua kontennya">Hapus proyek</button>':'')+'<button class="btn main">Simpan</button></div></form>',true);
-  var f=$('pf'),touched=!!p;money(f);
+  var f=$('pf'),touched=!!p;money(f);picks(f);
   function ui(){var r=f.kpi.value==='roas';$('tl').textContent=r?'Target ROAS':'Target biaya per hasil (Rp)';f.target.placeholder=r?'3,5':'50.000';$('ph').textContent=r?'Kombinasi baru dinilai setelah spend-nya lewat batas ini.':'Umumnya 3x target biaya per hasil, supaya tidak buru-buru menilai.'}ui();
   f.kpi.onchange=function(){f.target.value='';if(!touched)f.min_spend.value='';ui()};f.min_spend.addEventListener('input',function(){touched=true});
   f.target.addEventListener('input',function(){if(f.kpi.value==='cpr'){var v=toN(f.target.value);f.target.value=f.target.value.trim()?nf.format(v):'';if(!touched)f.min_spend.value=v?nf.format(v*3):''}});
@@ -313,19 +316,18 @@ function projDlg(p){var x=p||{nama:'',konteks:'',kpi:'cpr',hasil_label:'lead',ta
   if(p)sure($('pd'),async function(){await db.del('kt_projects',p.id);S.projects=S.projects.filter(function(q){return q!==p});S.pid=(S.projects[0]||{}).id||null;dlg.close();await load();toast('Proyek dihapus.')})}
 
 function itemDlg(it,manual){var p=P(),h=it.analisa||{},M=[['spend','Spend (Rp)'],['impresi','Impresi'],['play3s','Putar 3 detik'],['thruplay','ThruPlay'],['klik','Klik link'],['hasil','Jumlah '+p.hasil_label]];if(p.kpi==='roas')M.push(['omzet','Omzet (Rp)']);
-  $('dlKonsep').innerHTML=uniq('konsep',KONSEP).map(function(x){return'<option value="'+esc(x)+'">'}).join('');$('dlAngle').innerHTML=uniq('angle',ANGLE).map(function(x){return'<option value="'+esc(x)+'">'}).join('');
   var li=function(a,t){return Array.isArray(a)&&a.length?'<'+t+'>'+a.map(function(x){return'<li>'+esc(x)+'</li>'}).join('')+'</'+t+'>':''};
   var D=[['Kenapa konsepnya ini',esc(h.alasan_konsep)],['Kenapa angle-nya ini',esc(h.alasan_angle)],['Tipe hook',esc(h.tipe_hook)],['Format',esc(h.format)],['Pesan utama',esc(h.pesan_utama)],['Target audiens',esc(h.target_audiens)+(h.tahap?' ('+esc(h.tahap.toLowerCase())+')':'')],['CTA',esc(h.cta)],['Alur',li(h.alur,'ol')],['Yang kuat',li(h.kekuatan,'ul')],['Yang lemah',li(h.kelemahan,'ul')],['Ide tes berikutnya',li(h.ide_variasi,'ul')],['Catatan',esc(h.catatan)]].filter(function(d){return d[1]});
   var st=h.stats||{},pub=[['views','tayangan'],['likes','suka'],['comments','komentar'],['shares','dibagikan']].filter(function(s){return st[s[0]]>0}).map(function(s){return nf.format(st[s[0]])+' '+s[1]}).join(', ');
   open('<form class="dlg" id="cf"><div class="dlg-h"><h2>'+esc(it.judul)+'</h2><button class="mini" type="button" data-x>Tutup</button></div>'+
   (manual?'<p class="note"><b>Analisa otomatis belum jalan.</b> '+esc(manual)+' Kontennya tetap tersimpan, isi konsep dan angle secara manual dulu.</p>':'')+
-  '<div class="cols"><div class="stack"><div class="g2"><label>Konsep<input class="in" name="konsep" list="dlKonsep" maxlength="80" value="'+esc(it.konsep)+'"></label><label>Angle<input class="in" name="angle" list="dlAngle" maxlength="80" value="'+esc(it.angle)+'"></label></div>'+
+  '<div class="cols"><div class="stack"><div class="g2"><label>Konsep'+pick('konsep',uniq('konsep',KONSEP),it.konsep,80,'Nama konsep')+'</label><label>Angle'+pick('angle',uniq('angle',ANGLE),it.angle,80,'Nama angle')+'</label></div>'+
   '<label>Hook<textarea class="in" name="hook" maxlength="500" style="min-height:64px">'+esc(it.hook)+'</textarea></label><label>Nama konten<input class="in" name="judul" maxlength="160" value="'+esc(it.judul)+'"></label>'+
   '<div><h3 style="margin:6px 0 12px">Angka dari Ads Manager</h3><div class="g3">'+M.map(function(m){return'<label>'+esc(m[1])+'<input class="in num" name="'+m[0]+'" inputmode="numeric" data-n value="'+(+it[m[0]]?nf.format(it[m[0]]):'')+'"></label>'}).join('')+'</div></div><div class="derive" id="dv"></div></div>'+
   '<div class="stack"><div class="src">'+(it.cover?'<img alt="Cover konten" src="'+esc(it.cover)+'">':'')+'<div class="stack" style="gap:6px"><span class="small muted">'+esc(it.platform)+(h.author?', @'+esc(h.author):'')+(pub?'<br>'+pub:'')+'</span>'+(it.caption?'<p>'+esc(it.caption)+'</p>':'')+(/^https:\/\//.test(it.url)?'<a class="small" target="_blank" rel="noopener noreferrer" href="'+esc(it.url)+'">Buka konten</a>':'')+'</div></div>'+
   (D.length?'<dl class="an">'+D.map(function(d){return'<dt>'+d[0]+'</dt><dd>'+d[1]+'</dd>'}).join('')+'</dl>':'')+(h.sumber&&h.konsep?'<p class="small muted">Dianalisa dari '+esc(h.sumber)+'. Keyakinan: '+esc((h.keyakinan||'').toLowerCase())+'.</p>':'')+'</div></div>'+
   '<p class="err" id="ce" role="alert" hidden></p><div class="foot"><button class="btn danger" type="button" id="cd" data-sure="Klik lagi untuk hapus">Hapus konten</button><button class="btn main">Simpan</button></div></form>');
-  var f=$('cf');money(f);var vals=function(){var o={};M.forEach(function(m){o[m[0]]=toN(f[m[0]].value)});return o};
+  var f=$('cf');money(f);picks(f);var vals=function(){var o={};M.forEach(function(m){o[m[0]]=toN(f[m[0]].value)});return o};
   function dv(){var j=judge(p,[vals()]),a=j.a;$('dv').innerHTML=badge(j.s)+[['Hook rate',pc(rate.hook(a))],['Hold rate',pc(rate.hold(a))],['CTR',pc(rate.ctr(a))],['Klik jadi hasil',pc(rate.cvr(a))],[esc(kpiName(p)),kpiVal(p,j.v)]].map(function(x){return'<span>'+x[0]+' <b>'+x[1]+'</b></span>'}).join('')}dv();f.addEventListener('input',dv);
   f.querySelector('[data-x]').onclick=function(){dlg.close()};
   f.onsubmit=async function(e){e.preventDefault();var s=f.querySelector('.main'),m=$('ce'),v=vals();m.hidden=true;
