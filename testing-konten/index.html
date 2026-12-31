@@ -89,7 +89,7 @@ main{padding-block:0 96px}
 .mxw{overflow-x:auto;margin:-12px;padding:12px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .scroll{overflow-x:auto;scrollbar-color:var(--edge) transparent}
 .mx{border-collapse:separate;border-spacing:10px;width:calc(100% + 20px);margin:-10px;table-layout:fixed}
-.mx th{text-align:left;font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.3;width:156px}.mx th small{display:block;margin-top:3px;font-size:14px;font-weight:500;letter-spacing:0;color:var(--muted)}
+.mx th{text-align:left;font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.3;width:156px}
 .mx thead th{padding:4px 4px 6px 20px;vertical-align:bottom}.mx tbody th,.mx .corner{width:148px;padding:0 8px 0 0;vertical-align:middle;position:sticky;left:0;background:var(--bg);z-index:1}
 .mx td{padding:0;height:158px}.mx thead td{height:auto}
 .cell{container-type:inline-size;position:relative;display:flex;flex-direction:column;width:100%;height:158px;text-align:left;border:0;border-radius:24px;padding:16px 20px 15px;background:var(--surface);transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .35s,opacity .3s}
@@ -150,7 +150,7 @@ dialog.vt{transition:none}dialog::backdrop{background:#000000a6;backdrop-filter:
 @media(max-width:670px){header{position:static}header img{margin-right:auto}header #add{order:1;margin-left:0}header select.in{order:2;flex:1 1 130px;max-width:none;margin:0}#projEdit,#projNew{order:3}header .mini{padding-inline:8px}header .wrap::after{content:"";order:1;flex-basis:100%;height:0}}
 @media(max-width:670px){.row{flex-direction:column}.g3{grid-template-columns:1fr 1fr}.todo li{padding-top:13px}
 .seg{margin:36px 0 26px;width:100%}.seg button{flex:1 0 auto;padding-inline:13px;font-size:14px}.grp-h{padding-inline:4px}.learn>li{padding:20px}.top{grid-template-columns:auto minmax(0,1fr);gap:14px}.top .mini{grid-column:1/-1;grid-row:1;justify-self:end}.top img{width:60px}.top h2{font-size:21px}.derive{padding:16px}
-.mx,.mx tbody{display:block;margin:0;width:100%}.mx thead{display:none}.mx tr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mx tr+tr{margin-top:30px}.mx tbody th{grid-column:1/-1;width:auto;position:static;display:flex;justify-content:space-between;align-items:baseline;padding:0}.mx th small{margin:0}.mx td{height:auto}.cell{height:160px;padding:15px 16px}.cell.none{height:auto;min-height:74px;gap:2px}.mx td:has(.none){align-self:start;order:1}.ang{display:block;font-size:14px;font-weight:650;line-height:1.3;color:var(--paper);margin-bottom:5px}.cell .hd{flex-direction:column;gap:7px}.cell .cov{display:none}.cell .big{font-size:36px}.cell .big.rp{font-size:clamp(19px,20cqi,30px)}.todo{gap:18px;grid-template-columns:1fr}.atas{column-gap:18px}.pos{width:88px;border-radius:14px}.hero h1{font-size:clamp(28px,8vw,36px)}.hero p{font-size:16px}
+.mx,.mx tbody{display:block;margin:0;width:100%}.mx thead{display:none}.mx tr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mx tr+tr{margin-top:30px}.mx tbody th{grid-column:1/-1;width:auto;position:static;display:flex;justify-content:space-between;align-items:baseline;padding:0}.mx td{height:auto}.cell{height:160px;padding:15px 16px}.cell.none{height:auto;min-height:74px;gap:2px}.mx td:has(.none){align-self:start;order:1}.ang{display:block;font-size:14px;font-weight:650;line-height:1.3;color:var(--paper);margin-bottom:5px}.cell .hd{flex-direction:column;gap:7px}.cell .cov{display:none}.cell .big{font-size:36px}.cell .big.rp{font-size:clamp(19px,20cqi,30px)}.todo{gap:18px;grid-template-columns:1fr}.atas{column-gap:18px}.pos{width:88px;border-radius:14px}.hero h1{font-size:clamp(28px,8vw,36px)}.hero p{font-size:16px}
 .who{width:180px}}
 @media(prefers-reduced-motion:reduce){.cell,dialog,.it,.pos,.todo svg{transition:none}.pos:hover,.pos:active,.todo li:hover svg{transform:none}button.cell:hover,button.cell:active{transform:none}.spin{animation-duration:2.4s}}
 </style>
@@ -386,11 +386,10 @@ function listTab(p,one,st){
 
 function matrixTab(p,ks,as,cells){
   var roas=p.kpi==='roas',big=function(v){return'<span class="big'+(roas?'':' rp')+'">'+(v==null?'–':roas?n1.format(v)+'<i>x</i>':rp(Math.round(v)))+'</span>'};
-  var tot=function(g,n){return n>1&&g.v!=null?'<small>'+kpiVal(p,roas?g.v:Math.round(g.v))+' total</small>':''};
   var isi=function(c){var n=c.a.n,w=c.one.filter(function(j){return j.s==='win'}).length,im=c.one.slice().sort(function(x,y){return ORD[x.s]-ORD[y.s]||x.ratio-y.ratio}).filter(function(j){return j.i.cover}).slice(0,4);
     return'<span class="ang">'+esc(c.k2)+'</span><span class="hd">'+badge(c.s)+'<span class="cov">'+im.map(function(j){return'<img alt="" src="'+esc(j.i.cover)+'">'}).join('')+'</span></span>'+big(c.v)+'<span class="ct">'+(n>1?w+' dari '+n+' winning':'1 konten')+'</span>'};
-  return'<section class="first"><div class="sec-h"><h2>Konsep × angle</h2><p class="tg">Target '+(roas?'ROAS ':'')+'<b>'+kpiVal(p,+p.target)+'</b>'+(roas?'':' per '+esc(p.hasil_label))+'</p></div><div class="mxw"><table class="mx'+(S.pick?' pk':'')+'"><thead><tr><td class="corner"></td>'+as.map(function(a){return'<th scope="col">'+esc(a.k)+tot(a,ks.length)+'</th>'}).join('')+'</tr></thead><tbody>'+
-    ks.map(function(k){return'<tr><th scope="row">'+esc(k.k)+tot(k,as.length)+'</th>'+as.map(function(a){var c=cells.find(function(c){return c.k1===k.k&&c.k2===a.k});
+  return'<section class="first"><div class="sec-h"><h2>Konsep × angle</h2><p class="tg">Target '+(roas?'ROAS ':'')+'<b>'+kpiVal(p,+p.target)+'</b>'+(roas?'':' per '+esc(p.hasil_label))+'</p></div><div class="mxw"><table class="mx'+(S.pick?' pk':'')+'"><thead><tr><td class="corner"></td>'+as.map(function(a){return'<th scope="col">'+esc(a.k)+'</th>'}).join('')+'</tr></thead><tbody>'+
+    ks.map(function(k){return'<tr><th scope="row">'+esc(k.k)+'</th>'+as.map(function(a){var c=cells.find(function(c){return c.k1===k.k&&c.k2===a.k});
       return'<td>'+(c?'<button class="cell '+c.s+'" data-c="'+cells.indexOf(c)+'" aria-pressed="'+!!(S.pick&&S.pick[0]===c.k1&&S.pick[1]===c.k2)+'" aria-label="'+esc(k.k+' + '+a.k+', '+kpiVal(p,c.v)+', '+ST[c.s]+', '+c.a.n+' konten')+'">'+isi(c)+'</button>':'<div class="cell none"><span class="ang">'+esc(a.k)+'</span>Belum dites</div>')+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div></section>'}
 
 /* cuma nilai terbaik dan terjelek tiap kolom yang diwarnai, supaya mata langsung tahu harus lihat ke mana */
@@ -549,4 +548,4 @@ if(ses)start();else $('gate').hidden=false;
 </body>
 </html>
 
-<!-- versi 2026-12-31l -->
+<!-- versi 2026-12-31m -->
